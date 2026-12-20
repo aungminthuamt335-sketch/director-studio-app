@@ -5,6 +5,10 @@ on:
   push:
     branches: [ "main" ]
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   build-android-apk:
     runs-on: ubuntu-latest
@@ -12,6 +16,13 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Verify www/index.html exists
+        run: |
+          if [ ! -f "www/index.html" ]; then
+            echo "ERROR: www/index.html is missing. Add your 105s Director Studio HTML at www/index.html first."
+            exit 1
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -27,37 +38,49 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Create web app
-        run: |
-          mkdir -p www
-          cat << 'EOF' > www/index.html
-          <!doctype html>
-          <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-          <title>105s Director Studio</title></head>
-          <body style="background:#0b0f19;color:#fff;font-family:sans-serif;padding:24px">
-          <h2>105s Director Studio</h2>
-          <p>Put your full index.html inside www/index.html in the repo.</p>
-          </body></html>
-          EOF
-
       - name: Scaffold Capacitor Android project
         run: |
+          rm -rf android-app
           mkdir -p android-app
           cd android-app
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "105s Director Studio" "com.directorstudio.app" --web-dir ../www
           npx cap add android
           npx cap sync android
+
+      - name: Allow cleartext & internet permissions for API calls
+        run: |
+          MANIFEST="android-app/android/app/src/main/AndroidManifest.xml"
+          node -e '
+            const fs = require("fs");
+            const p = process.argv[1];
+            let xml = fs.readFileSync(p, "utf8");
+            if (!xml.includes("android.permission.INTERNET")) {
+              xml = xml.replace("<manifest ", "<manifest ");
+              xml = xml.replace(
+                "<application",
+                "<uses-permission android:name=\"android.permission.INTERNET\" />\n    <application"
+              );
+            }
+            if (!xml.includes("android:usesCleartextTraffic")) {
+              xml = xml.replace(
+                "<application",
+                "<application android:usesCleartextTraffic=\"true\""
+              );
+            }
+            fs.writeFileSync(p, xml, "utf8");
+          ' "$MANIFEST"
 
       - name: Build Debug APK
         run: |
           cd android-app/android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: director-studio-apk
           path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
