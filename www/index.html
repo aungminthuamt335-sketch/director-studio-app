@@ -142,8 +142,8 @@
     <section class="panel">
       <div class="row">
         <div>
-          <label>Gemini API Key (ဖုန်းထဲမှာပဲ သိမ်းမယ်)</label>
-          <input id="apiKey" type="password" placeholder="AIza... / AQ..." autocomplete="off" />
+          <label>Gemini API Key / Proxy URL (ဖုန်းထဲမှာပဲ သိမ်းမယ်)</label>
+          <input id="apiKey" type="password" placeholder="AIza... / AQ... / https://proxy..." autocomplete="off" />
         </div>
         <div>
           <label>Director Preset</label>
@@ -190,11 +190,23 @@
     const scenesEl = document.getElementById("scenesContainer");
     const jsonEl = document.getElementById("jsonOutput");
 
-    apiKeyEl.value = (localStorage.getItem("gemini_api_key") || "").trim();
+    function sanitizeToken(raw) {
+      return String(raw || "")
+        .replace(/[\u0000-\u001F\u007F]/g, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/^Bearer\s+/i, "")
+        .trim();
+    }
+
+    apiKeyEl.value = sanitizeToken(localStorage.getItem("gemini_api_key") || "");
     presetEl.value = localStorage.getItem("director_preset") || "moody_cinematic_35mm";
     storyEl.value = localStorage.getItem("director_story") || SAMPLE_STORY;
 
-    apiKeyEl.addEventListener("input", () => localStorage.setItem("gemini_api_key", apiKeyEl.value.trim()));
+    apiKeyEl.addEventListener("input", () => {
+      const v = sanitizeToken(apiKeyEl.value);
+      localStorage.setItem("gemini_api_key", v);
+    });
     presetEl.addEventListener("change", () => localStorage.setItem("director_preset", presetEl.value));
     storyEl.addEventListener("input", () => localStorage.setItem("director_story", storyEl.value));
 
@@ -208,7 +220,7 @@
 
     function setStatus(msg) { statusEl.textContent = msg; }
 
-    function buildOfflinePlan(story, preset) {
+    function buildOfflinePlan(story, preset, reason) {
       const sentences = (story || "")
         .split(/[။.!\n]+/)
         .map(s => s.trim())
@@ -235,32 +247,71 @@
         total_duration_sec: scenes.reduce((a, b) => a + b.duration_sec, 0),
         director_preset: preset,
         aspect_ratio: "9:16",
+        mode: reason ? "fallback_offline" : "offline_draft",
+        note: reason || "",
+        scenes
+      };
+    }
+
+    function normalizePlan(raw, story, preset) {
+      const base = buildOfflinePlan(story, preset);
+      const srcScenes = Array.isArray(raw && raw.scenes) ? raw.scenes : [];
+      const scenes = BEATS.map(([beat, dur], i) => {
+        const s = srcScenes[i] || base.scenes[i];
+        return {
+          scene_id: i + 1,
+          beat: String(s.beat || beat),
+          duration_sec: Number(s.duration_sec) || dur,
+          lens: String(s.lens || base.scenes[i].lens),
+          camera_move: String(s.camera_move || base.scenes[i].camera_move),
+          visual_prompt_en: String(s.visual_prompt_en || base.scenes[i].visual_prompt_en),
+          myanmar_dialogue: String(s.myanmar_dialogue || base.scenes[i].myanmar_dialogue),
+          english_caption: String(s.english_caption || base.scenes[i].english_caption),
+          sfx_cue: String(s.sfx_cue || base.scenes[i].sfx_cue),
+          transition_out: String(s.transition_out || base.scenes[i].transition_out)
+        };
+      });
+      return {
+        project_title: String((raw && raw.project_title) || "105s Director Cut"),
+        total_duration_sec: scenes.reduce((a, b) => a + b.duration_sec, 0),
+        director_preset: preset,
+        aspect_ratio: "9:16",
         scenes
       };
     }
 
     function extractJsonObject(rawText) {
       const cleaned = String(rawText || "")
-        .replace(/^```json\s*/i, "")
-        .replace(/^```\s*/i, "")
-        .replace(/```$/i, "")
+        .replace(/^\uFEFF/, "")
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/```\s*$/i, "")
         .trim();
-      try {
-        return JSON.parse(cleaned);
-      } catch (_) {
-        const start = cleaned.indexOf("{");
-        const end = cleaned.lastIndexOf("}");
-        if (start !== -1 && end !== -1 && end > start) {
-          return JSON.parse(cleaned.slice(start, end + 1));
+
+      try { return JSON.parse(cleaned); } catch (_) {}
+
+      const start = cleaned.indexOf("{");
+      if (start === -1) throw new Error("No JSON object");
+      let depth = 0, inStr = false, esc = false;
+      for (let i = start; i < cleaned.length; i++) {
+        const ch = cleaned[i];
+        if (esc) { esc = false; continue; }
+        if (ch === "\\") { esc = true; continue; }
+        if (ch === '"') { inStr = !inStr; continue; }
+        if (!inStr) {
+          if (ch === "{") depth++;
+          else if (ch === "}") {
+            depth--;
+            if (depth === 0) return JSON.parse(cleaned.slice(start, i + 1));
+          }
         }
-        throw new Error("JSON parse failed");
       }
+      throw new Error("Truncated JSON");
     }
 
     function withTimeout(promise, ms, label) {
       let timer = null;
       const timeout = new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error(label + " timeout (" + Math.round(ms / 1000) + "s)")), ms);
+        timer = setTimeout(() => reject(new Error(label + " timeout")), ms);
       });
       return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
     }
@@ -268,12 +319,16 @@
     async function postJson(url, headers, payload) {
       const capHttp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
       if (capHttp && typeof capHttp.post === "function") {
-        const r = await withTimeout(capHttp.post({ url, headers, data: payload, connectTimeout: 12000, readTimeout: 18000 }), 20000, "NativeHTTP");
+        const r = await withTimeout(
+          capHttp.post({ url, headers, data: payload, connectTimeout: 12000, readTimeout: 20000 }),
+          22000,
+          "NativeHTTP"
+        );
         const raw = typeof r.data === "string" ? r.data : JSON.stringify(r.data || {});
         return { ok: r.status >= 200 && r.status < 300, status: r.status, url, contentType: "application/json", text: raw };
       }
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 18000);
+      const t = setTimeout(() => ctrl.abort(), 20000);
       try {
         const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(payload), signal: ctrl.signal });
         const text = await res.text().catch(() => "");
@@ -283,18 +338,39 @@
       }
     }
 
-    function buildRequestModes(model, key) {
-      const host = "https://" + "generativelanguage.googleapis.com";
-      const base = host + "/v1beta/models/" + model + ":generateContent";
-      return [
-        { name: "query-key", url: base + "?key=" + encodeURIComponent(key), headers: { "Content-Type": "application/json", "Accept": "application/json" } },
-        { name: "header-key", url: base, headers: { "Content-Type": "application/json", "Accept": "application/json", "x-goog-api-key": key } },
-        { name: "bearer", url: base, headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + key } }
+    function extractGeminiText(data) {
+      const cands = (data && data.candidates) || [];
+      for (const c of cands) {
+        const parts = (c && c.content && c.content.parts) || [];
+        for (const p of parts) {
+          if (p && typeof p.text === "string" && p.text.trim()) return p.text;
+        }
+      }
+      if (data && typeof data.output_text === "string" && data.output_text.trim()) return data.output_text;
+      if (data && Array.isArray(data.scenes)) return JSON.stringify(data);
+      return "";
+    }
+
+    function buildTargets(model, key) {
+      const base = "https://" + "generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+      const targets = [
+        { name: "v1beta-query", url: base + "?key=" + encodeURIComponent(key), headers: { "Content-Type": "application/json", "Accept": "application/json" } },
+        { name: "v1beta-xkey", url: base, headers: { "Content-Type": "application/json", "Accept": "application/json", "x-goog-api-key": key } },
+        { name: "v1beta-bearer", url: base, headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + key } },
+        { name: "v1-query", url: base.replace("/v1beta/", "/v1/") + "?key=" + encodeURIComponent(key), headers: { "Content-Type": "application/json", "Accept": "application/json" } }
       ];
+      if (/^https?:\/\//i.test(key)) {
+        targets.unshift({
+          name: "custom-proxy",
+          url: key,
+          headers: { "Content-Type": "application/json", "Accept": "application/json" }
+        });
+      }
+      return targets;
     }
 
     async function generateWithGemini() {
-      const key = apiKeyEl.value.trim();
+      const key = sanitizeToken(apiKeyEl.value);
       const story = storyEl.value.trim();
       const preset = presetEl.value;
 
@@ -306,7 +382,7 @@
 
       const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
       const prompt =
-        "Create a copyright-free 105-second TikTok 9:16 director plan with exactly 12 scenes (total ~105s) in JSON format.\n" +
+        "Create a copyright-free 105-second TikTok 9:16 director plan with 12 scenes in JSON format.\n" +
         "Preset: " + preset + "\n" +
         "Story: " + story + "\n" +
         'Return ONLY valid JSON: {"project_title":"...","total_duration_sec":105,"director_preset":"' +
@@ -318,43 +394,54 @@
         generationConfig: { responseMimeType: "application/json" }
       };
 
-      const logs = [];
+      const errors = [];
+      let sawLocationBlock = false;
 
       for (const model of models) {
-        for (const mode of buildRequestModes(model, key)) {
-          setStatus("Gemini (" + model + " / " + mode.name + ") ကို ခေါ်နေတယ်...");
+        const targets = buildTargets(model, key);
+        for (const t of targets) {
+          setStatus("Calling " + model + " (" + t.name + ")...");
           try {
-            const res = await postJson(mode.url, mode.headers, payload);
+            const res = await postJson(t.url, t.headers, payload);
             const trimmed = (res.text || "").trim();
 
+            if (/user location is not supported/i.test(trimmed)) sawLocationBlock = true;
+
             if (trimmed.startsWith("<") || (!res.contentType.includes("application/json") && !trimmed.startsWith("{"))) {
-              logs.push(model + "/" + mode.name + ": Non-JSON HTTP " + res.status);
+              errors.push(model + "/" + t.name + ": Non-JSON " + res.status);
               continue;
             }
             if (!res.ok) {
-              logs.push(model + "/" + mode.name + ": HTTP " + res.status + " " + trimmed.slice(0, 90));
+              errors.push(model + "/" + t.name + ": HTTP " + res.status);
               continue;
             }
 
             const data = extractJsonObject(trimmed);
-            const rawText = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || "{}";
-            const parsed = extractJsonObject(rawText);
-
-            if (!Array.isArray(parsed.scenes) || parsed.scenes.length === 0) {
-              logs.push(model + "/" + mode.name + ": empty scenes");
+            const rawText = extractGeminiText(data);
+            if (!rawText) {
+              errors.push(model + "/" + t.name + ": empty");
               continue;
             }
 
-            renderPlan(parsed);
-            setStatus("ပြီးပြီ — " + model + " (" + mode.name + ", " + parsed.scenes.length + " scenes)");
+            const parsedObj = extractJsonObject(rawText);
+            const plan = normalizePlan(parsedObj, story, preset);
+            renderPlan(plan);
+            setStatus("ပြီးပြီ — " + model + " (" + t.name + ")");
             return;
           } catch (err) {
-            logs.push(model + "/" + mode.name + ": " + err.message);
+            errors.push(model + "/" + t.name + ": " + (err && err.message ? err.message : "err"));
           }
+          if (t.name === "custom-proxy") break;
         }
+        if (/^https?:\/\//i.test(key)) break;
       }
 
-      throw new Error(logs.slice(-4).join(" | "));
+      const reason = sawLocationBlock
+        ? "Location restricted (VPN region required) + auth fallback"
+        : (errors.slice(-3).join(" | ") || "API unavailable");
+      const fallback = buildOfflinePlan(story, preset, reason);
+      renderPlan(fallback);
+      setStatus("Fallback Offline Draft ထုတ်ပေးထားတယ် — " + reason);
     }
 
     function fmtSrtTime(sec) {
@@ -467,8 +554,9 @@
       try {
         await generateWithGemini();
       } catch (err) {
-        setStatus(`API error (${err.message}) — Offline draft ထုတ်ပေးထားတယ်`);
-        renderPlan(buildOfflinePlan(storyEl.value.trim(), presetEl.value));
+        const fb = buildOfflinePlan(storyEl.value.trim(), presetEl.value, err && err.message);
+        renderPlan(fb);
+        setStatus("Fallback Offline Draft ထုတ်ပေးထားတယ်");
       }
     });
 
