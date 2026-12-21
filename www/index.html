@@ -278,18 +278,23 @@
         "gemini-3.5-flash"
       ];
 
-      const prompt = `Create a copyright-free 105-second TikTok 9:16 director plan with exactly 12 scenes (total ~105s) in JSON format.
-Preset: ${preset}
-Story: ${story}
-Return ONLY valid JSON:
-{"project_title":"...","total_duration_sec":105,"director_preset":"${preset}","aspect_ratio":"9:16","scenes":[{"scene_id":1,"beat":"HOOK","duration_sec":9,"lens":"35mm Anamorphic","camera_move":"Slow push-in","visual_prompt_en":"...","myanmar_dialogue":"...","english_caption":"...","sfx_cue":"...","transition_out":"Hard cut"}]}`;
+      const prompt =
+        "Create a copyright-free 105-second TikTok 9:16 director plan with exactly 12 scenes (total ~105s) in JSON format.\n" +
+        "Preset: " + preset + "\n" +
+        "Story: " + story + "\n" +
+        'Return ONLY valid JSON: {"project_title":"...","total_duration_sec":105,"director_preset":"' +
+        preset +
+        '","aspect_ratio":"9:16","scenes":[{"scene_id":1,"beat":"HOOK","duration_sec":9,"lens":"35mm Anamorphic","camera_move":"Slow push-in","visual_prompt_en":"...","myanmar_dialogue":"...","english_caption":"...","sfx_cue":"...","transition_out":"Hard cut"}]}';
 
       let lastErr = null;
 
-      for (const model of models) {
-        setStatus(`Gemini (${model}) ကို ခေါ်နေတယ်...`);
+      for (let i = 0; i < models.length; i++) {
+        const model = models[i];
+        setStatus("Gemini (" + model + ") ကို ခေါ်နေတယ်...");
         try {
-          const url = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" + model + ":generateContent?key=" + encodeURIComponent(key);
+          const base = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)";
+          const url = base + model + ":generateContent?key=" + encodeURIComponent(key);
+
           const res = await fetch(url, {
             method: "POST",
             headers: {
@@ -307,24 +312,24 @@ Return ONLY valid JSON:
           const trimmed = rawBody.trim();
 
           if (trimmed.startsWith("<") || !contentType.includes("application/json")) {
-            const snippet = trimmed.replace(/\s+/g, " ").slice(0, 80);
-            throw new Error(`Non-JSON HTTP ${res.status} (${model}): ${snippet}`);
+            const snippet = trimmed.replace(/\s+/g, " ").slice(0, 70);
+            throw new Error("Non-JSON HTTP " + res.status + " (" + model + " @ " + (res.url || url) + "): " + snippet);
           }
 
           if (!res.ok) {
-            throw new Error(`HTTP ${res.status} (${model}): ${trimmed.slice(0, 90)}`);
+            throw new Error("HTTP " + res.status + " (" + model + "): " + trimmed.slice(0, 90));
           }
 
           const data = extractJsonObject(trimmed);
-          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+          const rawText = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || "{}";
           const parsed = extractJsonObject(rawText);
 
           if (!Array.isArray(parsed.scenes) || parsed.scenes.length === 0) {
-            throw new Error(`Invalid scenes (${model})`);
+            throw new Error("Invalid scenes (" + model + ")");
           }
 
           renderPlan(parsed);
-          setStatus(`ပြီးပြီ — ${model} (${parsed.scenes.length} scenes)`);
+          setStatus("ပြီးပြီ — " + model + " (" + parsed.scenes.length + " scenes)");
           return;
         } catch (err) {
           lastErr = err;
