@@ -14,8 +14,6 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent2: #818cf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
     }
     * { box-sizing: border-box; }
     body {
@@ -259,27 +257,25 @@
       }
     }
 
-    function buildRequestModes(model, key, payload) {
-      const base = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" + model + ":generateContent";
+    async function postJson(url, headers, payload) {
+      const capHttp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
+      if (capHttp && typeof capHttp.post === "function") {
+        const r = await capHttp.post({ url, headers, data: payload });
+        const raw = typeof r.data === "string" ? r.data : JSON.stringify(r.data || {});
+        return { ok: r.status >= 200 && r.status < 300, status: r.status, url, contentType: "application/json", text: raw };
+      }
+      const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(payload) });
+      const text = await res.text().catch(() => "");
+      return { ok: res.ok, status: res.status, url: res.url || url, contentType: res.headers.get("content-type") || "", text };
+    }
+
+    function buildRequestModes(model, key) {
+      const host = "https://" + "generativelanguage.googleapis.com";
+      const base = host + "/v1beta/models/" + model + ":generateContent";
       return [
-        {
-          name: "query-key",
-          url: base + "?key=" + encodeURIComponent(key),
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify(payload)
-        },
-        {
-          name: "header-key",
-          url: base,
-          headers: { "Content-Type": "application/json", "Accept": "application/json", "x-goog-api-key": key },
-          body: JSON.stringify(payload)
-        },
-        {
-          name: "bearer",
-          url: base,
-          headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + key },
-          body: JSON.stringify(payload)
-        }
+        { name: "query-key", url: base + "?key=" + encodeURIComponent(key), headers: { "Content-Type": "application/json", "Accept": "application/json" } },
+        { name: "header-key", url: base, headers: { "Content-Type": "application/json", "Accept": "application/json", "x-goog-api-key": key } },
+        { name: "bearer", url: base, headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + key } }
       ];
     }
 
@@ -294,12 +290,7 @@
         return;
       }
 
-      const models = [
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-        "gemini-flash-latest"
-      ];
-
+      const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
       const prompt =
         "Create a copyright-free 105-second TikTok 9:16 director plan with exactly 12 scenes (total ~105s) in JSON format.\n" +
         "Preset: " + preset + "\n" +
@@ -315,30 +306,17 @@
 
       const logs = [];
 
-      for (let i = 0; i < models.length; i++) {
-        const model = models[i];
-        const modes = buildRequestModes(model, key, payload);
-
-        for (let m = 0; m < modes.length; m++) {
-          const mode = modes[m];
+      for (const model of models) {
+        for (const mode of buildRequestModes(model, key)) {
           setStatus("Gemini (" + model + " / " + mode.name + ") ကို ခေါ်နေတယ်...");
           try {
-            const res = await fetch(mode.url, {
-              method: "POST",
-              headers: mode.headers,
-              body: mode.body
-            });
+            const res = await postJson(mode.url, mode.headers, payload);
+            const trimmed = (res.text || "").trim();
 
-            const rawBody = await res.text().catch(() => "");
-            const contentType = res.headers.get("content-type") || "";
-            const trimmed = rawBody.trim();
-
-            if (trimmed.startsWith("<") || !contentType.includes("application/json")) {
-              const snippet = trimmed.replace(/\s+/g, " ").slice(0, 60);
-              logs.push(model + "/" + mode.name + ": Non-JSON HTTP " + res.status + " @ " + (res.url || mode.url) + " " + snippet);
+            if (trimmed.startsWith("<") || (!res.contentType.includes("application/json") && !trimmed.startsWith("{"))) {
+              logs.push(model + "/" + mode.name + ": Non-JSON HTTP " + res.status + " @ " + res.url);
               continue;
             }
-
             if (!res.ok) {
               logs.push(model + "/" + mode.name + ": HTTP " + res.status + " " + trimmed.slice(0, 80));
               continue;
