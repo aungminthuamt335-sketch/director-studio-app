@@ -65,7 +65,7 @@
       padding: 10px 12px;
       font-size: 14px;
     }
-    textarea { min-height: 110px; resize: vertical; }
+    textarea { min-height: 100px; resize: vertical; }
     .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
     .btns { display: flex; flex-wrap: wrap; gap: 8px; }
     button {
@@ -108,14 +108,51 @@
       color: #c7d2fe;
       border: 1px solid rgba(129, 140, 248, 0.35);
     }
-    .preview-box {
+    .safe-frame {
+      position: relative;
+      width: 240px;
+      height: 426px;
+      margin: 0 auto;
       background: #050811;
-      border: 1px dashed #334155;
-      border-radius: 10px;
-      padding: 10px 12px;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 12px;
+    }
+    .safe-top {
+      font-size: 10px;
+      color: #94a3b8;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.35);
+      padding-bottom: 6px;
+      text-align: center;
+    }
+    .safe-sub {
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+      padding: 8px 10px;
       text-align: center;
       color: #f8fafc;
       font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 44px;
+    }
+    .safe-bot {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 36px;
+      background: rgba(239, 68, 68, 0.18);
+      border-top: 1px dashed rgba(248, 113, 113, 0.55);
+      font-size: 10px;
+      color: #fca5a5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     pre {
       margin: 0;
@@ -155,6 +192,17 @@
         </div>
       </div>
 
+      <div class="row">
+        <div>
+          <label>Character & Style Lock (Flow AI / Scene တိုင်း တူညီစေရန်)</label>
+          <input id="charLock" type="text" placeholder="e.g. Ko Min, 30yo Burmese man, dark raincoat, handheld flashlight, film grain" />
+        </div>
+        <div>
+          <label>Proxy / Worker Endpoint (Optional)</label>
+          <input id="proxyUrl" type="text" placeholder="https://your-worker.example.com/generate" />
+        </div>
+      </div>
+
       <div>
         <label>ဇာတ်လမ်း / ဇာတ်ညွန်း</label>
         <textarea id="story"></textarea>
@@ -164,6 +212,8 @@
         <button class="primary" id="btnGenerate">Generate 105s Plan (12 Scenes)</button>
         <button id="btnSample">Load Sample Story</button>
         <button id="btnLocalPlan">Offline Draft (No API)</button>
+        <button id="btnCopyAllPrompts">Copy All Prompts</button>
+        <button id="btnExportVoiceTxt">Export Voiceover .TXT</button>
         <button id="btnCopyJson">Copy JSON</button>
         <button id="btnDownloadSrt">Download .SRT</button>
         <button id="btnDownloadJson">Download .JSON</button>
@@ -183,8 +233,12 @@
 `ခေါင်းစဉ် — ည ၁၁ နာရီက အသံဖိုင်
 ရွာအစွန်က ဆက်သွယ်ရေးတာဝါတိုင်မှာ ကိုမင်း ညတိုင်း ကင်းစောင့်ရတယ်။ တစ်ညမှာ အသံဖမ်းစက်က အလိုအလျောက် ပွင့်လာပြီး ကိုမင်းရဲ့ အသံနဲ့ «အပြင်ကလူကို လှည့်မကြည့်နဲ့» လို့ ပြောလာတယ်။ ပြတင်းပေါက်အပြင်မှာ ဓာတ်မီးနဲ့ အရိပ်တစ်ခု ရပ်နေပြီး ဖုန်းထဲကို «ငါက အထဲမှာ ရှိနေတာကြာပြီ» ဆိုတဲ့ စာဝင်လာတယ်။ နောက်လှည့်ကြည့်တော့ တံခါးဝမှာ ကိုယ့်ကိုယ်ကိုယ် ပြန်တွေ့ရပြီး နောက်ဆုံးမှာ အသံဖမ်းစက်ထဲက «မနက်ဖြန် နောက်တစ်ယောက် ထပ်လဲကြည့်ရအောင်» ဆိုတဲ့ အသံထွက်လာတယ်။`;
 
+    const DEFAULT_CHAR_LOCK = "Ko Min, late 20s Burmese man, dark windbreaker, silver voice recorder, dramatic rim light, 35mm film grain, no watermark";
+
     const apiKeyEl = document.getElementById("apiKey");
     const presetEl = document.getElementById("preset");
+    const charLockEl = document.getElementById("charLock");
+    const proxyUrlEl = document.getElementById("proxyUrl");
     const storyEl = document.getElementById("story");
     const statusEl = document.getElementById("statusText");
     const scenesEl = document.getElementById("scenesContainer");
@@ -201,13 +255,20 @@
 
     apiKeyEl.value = sanitizeToken(localStorage.getItem("gemini_api_key") || "");
     presetEl.value = localStorage.getItem("director_preset") || "moody_cinematic_35mm";
+    charLockEl.value = localStorage.getItem("director_char_lock") || DEFAULT_CHAR_LOCK;
+    proxyUrlEl.value = sanitizeToken(localStorage.getItem("director_proxy_url") || "");
     storyEl.value = localStorage.getItem("director_story") || SAMPLE_STORY;
 
-    apiKeyEl.addEventListener("input", () => {
-      const v = sanitizeToken(apiKeyEl.value);
-      localStorage.setItem("gemini_api_key", v);
+    apiKeyEl.addEventListener("input", () => localStorage.setItem("gemini_api_key", sanitizeToken(apiKeyEl.value)));
+    presetEl.addEventListener("change", () => {
+      localStorage.setItem("director_preset", presetEl.value);
+      if (currentPlan) renderPlan(applyCharLockToPlan(currentPlan, charLockEl.value.trim()));
     });
-    presetEl.addEventListener("change", () => localStorage.setItem("director_preset", presetEl.value));
+    charLockEl.addEventListener("input", () => {
+      localStorage.setItem("director_char_lock", charLockEl.value);
+      if (currentPlan) renderPlan(applyCharLockToPlan(currentPlan, charLockEl.value.trim()));
+    });
+    proxyUrlEl.addEventListener("input", () => localStorage.setItem("director_proxy_url", sanitizeToken(proxyUrlEl.value)));
     storyEl.addEventListener("input", () => localStorage.setItem("director_story", storyEl.value));
 
     let currentPlan = null;
@@ -219,6 +280,20 @@
     ];
 
     function setStatus(msg) { statusEl.textContent = msg; }
+
+    function applyCharLockToPlan(plan, lockText) {
+      const lock = (lockText || DEFAULT_CHAR_LOCK).trim();
+      const scenes = (plan.scenes || []).map((sc, i) => {
+        const basePrompt = String(sc.visual_prompt_en || "")
+          .replace(/\[LOCK:[^\]]*\]\s*/g, "")
+          .trim();
+        return {
+          ...sc,
+          visual_prompt_en: `[LOCK: ${lock}] ${basePrompt || `Cinematic 9:16 vertical shot, ${plan.director_preset}, scene ${i + 1}`}`
+        };
+      });
+      return { ...plan, character_lock: lock, scenes };
+    }
 
     function buildOfflinePlan(story, preset, reason) {
       const sentences = (story || "")
@@ -234,7 +309,7 @@
           duration_sec: dur,
           lens: i % 2 === 0 ? "35mm Anamorphic" : "50mm Prime",
           camera_move: i % 3 === 0 ? "Slow push-in" : "Handheld tracking",
-          visual_prompt_en: `Cinematic 9:16 vertical shot, ${preset}, ${beat.toLowerCase()} scene in a dark rural setting, dramatic rim light, film grain, no watermark`,
+          visual_prompt_en: `Cinematic 9:16 vertical shot, ${preset}, ${beat.toLowerCase()} scene in a dark rural setting`,
           myanmar_dialogue: line,
           english_caption: `Scene ${i + 1}: ${beat.toLowerCase()} moment unfolds in the dark.`,
           sfx_cue: "Rain on metal roof, low sub bass, distant wind",
@@ -242,7 +317,7 @@
         };
       });
 
-      return {
+      return applyCharLockToPlan({
         project_title: "105s Director Cut",
         total_duration_sec: scenes.reduce((a, b) => a + b.duration_sec, 0),
         director_preset: preset,
@@ -250,7 +325,7 @@
         mode: reason ? "fallback_offline" : "offline_draft",
         note: reason || "",
         scenes
-      };
+      }, charLockEl.value);
     }
 
     function normalizePlan(raw, story, preset) {
@@ -271,13 +346,13 @@
           transition_out: String(s.transition_out || base.scenes[i].transition_out)
         };
       });
-      return {
+      return applyCharLockToPlan({
         project_title: String((raw && raw.project_title) || "105s Director Cut"),
         total_duration_sec: scenes.reduce((a, b) => a + b.duration_sec, 0),
         director_preset: preset,
         aspect_ratio: "9:16",
         scenes
-      };
+      }, charLockEl.value);
     }
 
     function extractJsonObject(rawText) {
@@ -320,15 +395,15 @@
       const capHttp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
       if (capHttp && typeof capHttp.post === "function") {
         const r = await withTimeout(
-          capHttp.post({ url, headers, data: payload, connectTimeout: 12000, readTimeout: 20000 }),
-          22000,
+          capHttp.post({ url, headers, data: payload, connectTimeout: 8000, readTimeout: 12000 }),
+          13500,
           "NativeHTTP"
         );
         const raw = typeof r.data === "string" ? r.data : JSON.stringify(r.data || {});
         return { ok: r.status >= 200 && r.status < 300, status: r.status, url, contentType: "application/json", text: raw };
       }
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 20000);
+      const t = setTimeout(() => ctrl.abort(), 12000);
       try {
         const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(payload), signal: ctrl.signal });
         const text = await res.text().catch(() => "");
@@ -351,39 +426,53 @@
       return "";
     }
 
-    function buildTargets(model, key) {
-      const base = "https://" + "generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
-      const targets = [
-        { name: "v1beta-query", url: base + "?key=" + encodeURIComponent(key), headers: { "Content-Type": "application/json", "Accept": "application/json" } },
-        { name: "v1beta-xkey", url: base, headers: { "Content-Type": "application/json", "Accept": "application/json", "x-goog-api-key": key } },
-        { name: "v1beta-bearer", url: base, headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + key } },
-        { name: "v1-query", url: base.replace("/v1beta/", "/v1/") + "?key=" + encodeURIComponent(key), headers: { "Content-Type": "application/json", "Accept": "application/json" } }
-      ];
-      if (/^https?:\/\//i.test(key)) {
-        targets.unshift({
-          name: "custom-proxy",
-          url: key,
-          headers: { "Content-Type": "application/json", "Accept": "application/json" }
+    function buildTargets(model, key, proxy) {
+      const targets = [];
+      if (/^https?:\/\//i.test(proxy)) {
+        targets.push({
+          name: "proxy-endpoint",
+          url: proxy,
+          headers: Object.assign(
+            { "Content-Type": "application/json", "Accept": "application/json" },
+            key ? { "Authorization": "Bearer " + key, "x-api-key": key } : {}
+          )
         });
+      }
+      if (!key) return targets;
+      const base = "https://" + "generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+      const isAq = /^AQ\./i.test(key);
+      if (isAq) {
+        targets.push(
+          { name: "v1beta-bearer", url: base, headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + key } },
+          { name: "v1beta-query", url: base + "?key=" + encodeURIComponent(key), headers: { "Content-Type": "application/json", "Accept": "application/json" } }
+        );
+      } else {
+        targets.push(
+          { name: "v1beta-query", url: base + "?key=" + encodeURIComponent(key), headers: { "Content-Type": "application/json", "Accept": "application/json" } },
+          { name: "v1beta-xkey", url: base, headers: { "Content-Type": "application/json", "Accept": "application/json", "x-goog-api-key": key } },
+          { name: "v1beta-bearer", url: base, headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + key } }
+        );
       }
       return targets;
     }
 
     async function generateWithGemini() {
       const key = sanitizeToken(apiKeyEl.value);
+      const proxy = sanitizeToken(proxyUrlEl.value);
       const story = storyEl.value.trim();
       const preset = presetEl.value;
 
-      if (!key) {
-        setStatus("API Key မထည့်ရသေးဘူး — Offline Draft ထုတ်ပေးထားတယ်");
+      if (!key && !proxy) {
+        setStatus("API Key / Proxy မထည့်ရသေးဘူး — Offline Draft ထုတ်ပေးထားတယ်");
         renderPlan(buildOfflinePlan(story, preset));
         return;
       }
 
-      const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
+      const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
       const prompt =
         "Create a copyright-free 105-second TikTok 9:16 director plan with 12 scenes in JSON format.\n" +
         "Preset: " + preset + "\n" +
+        "Character Lock: " + (charLockEl.value.trim() || DEFAULT_CHAR_LOCK) + "\n" +
         "Story: " + story + "\n" +
         'Return ONLY valid JSON: {"project_title":"...","total_duration_sec":105,"director_preset":"' +
         preset +
@@ -395,17 +484,15 @@
       };
 
       const errors = [];
-      let sawLocationBlock = false;
+      let timedOutCount = 0;
 
       for (const model of models) {
-        const targets = buildTargets(model, key);
+        const targets = buildTargets(model, key, proxy);
         for (const t of targets) {
           setStatus("Calling " + model + " (" + t.name + ")...");
           try {
             const res = await postJson(t.url, t.headers, payload);
             const trimmed = (res.text || "").trim();
-
-            if (/user location is not supported/i.test(trimmed)) sawLocationBlock = true;
 
             if (trimmed.startsWith("<") || (!res.contentType.includes("application/json") && !trimmed.startsWith("{"))) {
               errors.push(model + "/" + t.name + ": Non-JSON " + res.status);
@@ -429,16 +516,17 @@
             setStatus("ပြီးပြီ — " + model + " (" + t.name + ")");
             return;
           } catch (err) {
-            errors.push(model + "/" + t.name + ": " + (err && err.message ? err.message : "err"));
+            const msg = err && err.message ? err.message : "err";
+            if (/timeout/i.test(msg)) timedOutCount++;
+            errors.push(model + "/" + t.name + ": " + msg);
           }
-          if (t.name === "custom-proxy") break;
+          if (t.name === "proxy-endpoint" && !key) break;
+          if (timedOutCount >= 2) break;
         }
-        if (/^https?:\/\//i.test(key)) break;
+        if (timedOutCount >= 2) break;
       }
 
-      const reason = sawLocationBlock
-        ? "Location restricted (VPN region required) + auth fallback"
-        : (errors.slice(-3).join(" | ") || "API unavailable");
+      const reason = errors.slice(-3).join(" | ") || "API unavailable";
       const fallback = buildOfflinePlan(story, preset, reason);
       renderPlan(fallback);
       setStatus("Fallback Offline Draft ထုတ်ပေးထားတယ် — " + reason);
@@ -462,6 +550,30 @@
         t += dur;
         return `${idx + 1}\n${start} --> ${end}\n${sc.english_caption || ""}\n`;
       }).join("\n");
+    }
+
+    function buildVoiceoverText(plan) {
+      let t = 0;
+      return (plan.scenes || []).map((sc, idx) => {
+        const dur = Number(sc.duration_sec) || 9;
+        const line = `[Scene ${String(idx + 1).padStart(2, "0")} | ${t}s-${t + dur}s | ${sc.beat}]\n${sc.myanmar_dialogue || ""}`;
+        t += dur;
+        return line;
+      }).join("\n\n");
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) {
+        setStatus("TTS not supported on this WebView — text copied instead");
+        navigator.clipboard?.writeText(text);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "my-MM";
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+      setStatus("Speaking voiceover...");
     }
 
     function downloadFile(filename, content, mime) {
@@ -495,11 +607,15 @@
               <span class="pill">${sc.beat || "SCENE"}</span>
               <span class="pill">${dur}s (${startTxt}–${endTxt})</span>
             </div>
-            <button type="button" data-copy="${i}">Copy Prompt</button>
+            <div class="btns">
+              <button type="button" data-copy="${i}">Copy Prompt</button>
+              <button type="button" data-copy-my="${i}">Copy MY</button>
+              <button type="button" data-tts="${i}">TTS</button>
+            </div>
           </div>
           <div class="status">${sc.lens || "35mm"} • ${sc.camera_move || ""}</div>
           <div>
-            <label>VISUAL PROMPT (9:16 ENGLISH)</label>
+            <label>VISUAL PROMPT (9:16 ENGLISH + LOCK)</label>
             <textarea data-field="visual_prompt_en" data-idx="${i}">${sc.visual_prompt_en || ""}</textarea>
           </div>
           <div>
@@ -510,7 +626,11 @@
             <label>EN CAPTION (TIKTOK SAFE-ZONE)</label>
             <textarea data-field="english_caption" data-idx="${i}">${sc.english_caption || ""}</textarea>
           </div>
-          <div class="preview-box">${sc.english_caption || ""}</div>
+          <div class="safe-frame">
+            <div class="safe-top">TOP SAFE ZONE (Search / Sound / Header)</div>
+            <div class="safe-sub">${sc.english_caption || ""}</div>
+            <div class="safe-bot">BOTTOM SAFE ZONE (Caption / Controls)</div>
+          </div>
           <div class="status">SFX: ${sc.sfx_cue || ""} • Out: ${sc.transition_out || "Hard cut"}</div>
         `;
         scenesEl.appendChild(card);
@@ -523,7 +643,7 @@
           currentPlan.scenes[idx][field] = e.target.value;
           jsonEl.textContent = JSON.stringify(currentPlan, null, 2);
           if (field === "english_caption") {
-            e.target.closest(".scene").querySelector(".preview-box").textContent = e.target.value;
+            e.target.closest(".scene").querySelector(".safe-sub").textContent = e.target.value;
           }
         });
       });
@@ -531,10 +651,25 @@
       scenesEl.querySelectorAll("button[data-copy]").forEach(btn => {
         btn.addEventListener("click", async () => {
           const idx = Number(btn.dataset.copy);
-          const text = currentPlan.scenes[idx].visual_prompt_en || "";
-          await navigator.clipboard?.writeText(text);
+          await navigator.clipboard?.writeText(currentPlan.scenes[idx].visual_prompt_en || "");
           btn.textContent = "Copied!";
           setTimeout(() => (btn.textContent = "Copy Prompt"), 1200);
+        });
+      });
+
+      scenesEl.querySelectorAll("button[data-copy-my]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const idx = Number(btn.dataset.copyMy);
+          await navigator.clipboard?.writeText(currentPlan.scenes[idx].myanmar_dialogue || "");
+          btn.textContent = "Copied!";
+          setTimeout(() => (btn.textContent = "Copy MY"), 1200);
+        });
+      });
+
+      scenesEl.querySelectorAll("button[data-tts]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.tts);
+          speakText(currentPlan.scenes[idx].myanmar_dialogue || "");
         });
       });
     }
@@ -548,6 +683,21 @@
     document.getElementById("btnLocalPlan").addEventListener("click", () => {
       renderPlan(buildOfflinePlan(storyEl.value.trim(), presetEl.value));
       setStatus("Offline draft ready");
+    });
+
+    document.getElementById("btnCopyAllPrompts").addEventListener("click", async () => {
+      if (!currentPlan) return;
+      const all = (currentPlan.scenes || [])
+        .map((s, i) => `Scene ${i + 1}: ${s.visual_prompt_en}`)
+        .join("\n\n");
+      await navigator.clipboard?.writeText(all);
+      setStatus("All 12 prompts copied");
+    });
+
+    document.getElementById("btnExportVoiceTxt").addEventListener("click", () => {
+      if (!currentPlan) return;
+      downloadFile("voiceover_my.txt", buildVoiceoverText(currentPlan), "text/plain;charset=utf-8");
+      setStatus("Voiceover .TXT downloaded");
     });
 
     document.getElementById("btnGenerate").addEventListener("click", async () => {
