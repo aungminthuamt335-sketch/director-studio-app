@@ -2,231 +2,594 @@
 <html lang="my">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>105s Director Studio</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>105s Director Studio — Pro</title>
   <style>
     :root {
-      --bg: #070b14;
-      --panel: #0f172a;
-      --card: #131d33;
-      --line: #24324d;
-      --text: #e2e8f0;
+      --bg: #050811;
+      --bg-elev: #0b1120;
+      --panel: rgba(15, 23, 42, 0.82);
+      --card: rgba(19, 29, 53, 0.9);
+      --card-hover: rgba(26, 40, 72, 0.95);
+      --line: rgba(148, 163, 184, 0.16);
+      --line-strong: rgba(56, 189, 248, 0.38);
+      --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent2: #818cf8;
+      --accent3: #22d3ee;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
-    * { box-sizing: border-box; }
-    body {
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
       margin: 0;
-      background: var(--bg);
+      min-height: 100%;
+      background:
+        radial-gradient(900px 500px at 10% -10%, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(800px 500px at 95% 0%, rgba(129, 140, 248, 0.18), transparent 60%),
+        var(--bg);
       color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.5;
+      font-family: "Noto Sans Myanmar", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.55;
     }
-    header {
+
+    .app-header {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: rgba(7, 11, 20, 0.92);
-      backdrop-filter: blur(8px);
+      z-index: 40;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(5, 8, 17, 0.84);
       border-bottom: 1px solid var(--line);
-      padding: 12px 16px;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
       align-items: center;
       justify-content: space-between;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .logo-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: grid;
+      place-items: center;
+      color: #041020;
+      font-weight: 900;
+      font-size: 14px;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28);
+    }
+
+    .brand-title { display: flex; flex-direction: column; }
+    .brand-title strong { font-size: 15px; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .header-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
     .badge {
       font-size: 11px;
-      padding: 3px 8px;
+      padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.32);
       color: #7dd3fc;
+      font-weight: 600;
     }
-    main { max-width: 980px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+
+    .badge.ok {
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+
+    .status-bar {
+      max-width: 1120px;
+      margin: 8px auto 0;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      word-break: break-word;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent3);
+      flex: 0 0 auto;
+      box-shadow: 0 0 10px var(--accent3);
+    }
+
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 16px calc(92px + env(safe-area-inset-bottom));
+      display: grid;
+      gap: 16px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi .k-label { font-size: 11px; color: var(--muted); }
+    .kpi .k-val { font-size: 18px; font-weight: 800; margin-top: 2px; color: #f8fafc; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 5px;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      flex: 1 0 auto;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.24));
+      color: #ffffff;
+      border: 1px solid var(--line-strong);
+    }
+
+    .tab-panel { display: none; gap: 16px; }
+    .tab-panel.active { display: grid; }
+
     .panel {
       background: var(--panel);
       border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 14px;
+      border-radius: var(--radius-lg);
+      padding: 16px;
       display: grid;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
       gap: 12px;
     }
-    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
     input, textarea, select {
       width: 100%;
-      background: var(--bg);
+      background: rgba(5, 8, 17, 0.85);
       color: var(--text);
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
       font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    textarea { min-height: 100px; resize: vertical; }
-    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-    .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    textarea { min-height: 118px; resize: vertical; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
     button {
       border: 1px solid var(--line);
       background: var(--card);
       color: var(--text);
-      padding: 9px 12px;
-      border-radius: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
       font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
     }
+
+    button:hover { background: var(--card-hover); border-color: rgba(148, 163, 184, 0.34); }
+    button:active { transform: scale(0.98); }
+
     button.primary {
       background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #06101f;
-      font-weight: 700;
+      color: #041020;
+      font-weight: 800;
       border: none;
+      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.25);
     }
-    .status { font-size: 12px; color: var(--muted); word-break: break-word; }
-    .scenes { display: grid; gap: 12px; }
-    .scene {
+
+    button.ghost {
+      background: transparent;
+      border-style: dashed;
+      color: #cbd5e1;
+    }
+
+    .timeline {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .tl-chip {
+      flex: 0 0 auto;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--line);
+      font-size: 11px;
+      color: #cbd5e1;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .tl-chip span { color: var(--accent); font-weight: 700; }
+
+    .scenes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 14px;
+    }
+
+    .scene-card {
+      scroll-margin-top: 120px;
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 14px;
+      border-radius: var(--radius-lg);
+      padding: 15px;
       display: grid;
-      gap: 10px;
+      gap: 12px;
+      box-shadow: var(--shadow);
     }
-    .scene-top {
+
+    .scene-head {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
       justify-content: space-between;
     }
+
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+
     .pill {
       font-size: 11px;
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       background: rgba(129, 140, 248, 0.16);
-      color: #c7d2fe;
       border: 1px solid rgba(129, 140, 248, 0.35);
+      color: #c7d2fe;
+      font-weight: 600;
     }
+
+    .pill.beat {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+    }
+
+    .scene-textarea { min-height: 76px; font-size: 13px; }
+
+    .scene-layout {
+      display: grid;
+      grid-template-columns: 1fr 142px;
+      gap: 10px;
+      align-items: start;
+    }
+
+    @media (max-width: 520px) {
+      .scene-layout { grid-template-columns: 1fr; }
+    }
+
     .safe-frame {
       position: relative;
-      width: 240px;
-      height: 426px;
+      width: 100%;
+      max-width: 142px;
+      aspect-ratio: 9 / 16;
       margin: 0 auto;
-      background: #050811;
-      border: 1px solid #334155;
-      border-radius: 18px;
+      background: linear-gradient(180deg, #0b1326 0%, #050811 100%);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      border-radius: 16px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 14px 12px;
+      padding: 8px;
     }
+
     .safe-top {
-      font-size: 10px;
+      font-size: 8px;
       color: #94a3b8;
       border-bottom: 1px dashed rgba(148, 163, 184, 0.35);
-      padding-bottom: 6px;
+      padding-bottom: 4px;
       text-align: center;
     }
+
     .safe-sub {
-      background: rgba(2, 6, 23, 0.85);
+      background: rgba(2, 6, 23, 0.88);
       border: 1px solid rgba(56, 189, 248, 0.45);
-      border-radius: 8px;
-      padding: 8px 10px;
+      border-radius: 7px;
+      padding: 6px;
       text-align: center;
       color: #f8fafc;
+      font-size: 9px;
       font-weight: 600;
-      font-size: 13px;
-      margin-bottom: 44px;
+      margin-bottom: 24px;
+      line-height: 1.35;
     }
+
     .safe-bot {
       position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
-      height: 36px;
-      background: rgba(239, 68, 68, 0.18);
+      height: 22px;
+      background: rgba(239, 68, 68, 0.2);
       border-top: 1px dashed rgba(248, 113, 113, 0.55);
-      font-size: 10px;
+      font-size: 8px;
       color: #fca5a5;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: grid;
+      place-items: center;
     }
+
+    .meta-line {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
     pre {
       margin: 0;
-      background: #050811;
+      background: #040711;
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 12px;
+      border-radius: var(--radius-md);
+      padding: 14px;
       overflow: auto;
       font-size: 12px;
-      max-height: 320px;
+      max-height: 440px;
+      color: #bae6fd;
     }
+
+    .dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(5, 8, 17, 0.88);
+      border-top: 1px solid var(--line);
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    }
+
+    .dock-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--line-strong);
+      color: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: 0.2s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <strong>105s Director Studio</strong>
-      <span class="badge">TikTok 9:16 • MY Audio • EN Sub</span>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo-mark">105</div>
+        <div class="brand-title">
+          <strong>105s Director Studio</strong>
+          <span class="brand-sub">TikTok 9:16 • Max 105s • 8–10s Unique Splits</span>
+        </div>
+      </div>
+      <div class="header-pills">
+        <span class="badge ok" id="modeBadge">OFFLINE READY</span>
+        <span class="badge" id="durBadge">105s • 12 Scenes</span>
+      </div>
     </div>
-    <div class="status" id="statusText">Ready</div>
+    <div class="status-bar">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Ready</span>
+    </div>
   </header>
 
-  <main>
-    <section class="panel">
-      <div class="row">
-        <div>
-          <label>Gemini API Key / Proxy URL (ဖုန်းထဲမှာပဲ သိမ်းမယ်)</label>
-          <input id="apiKey" type="password" placeholder="AIza... / AQ... / https://proxy..." autocomplete="off" />
-        </div>
-        <div>
-          <label>Director Preset</label>
-          <select id="preset">
-            <option value="moody_cinematic_35mm">Moody Cinematic 35mm (Thriller)</option>
-            <option value="warm_drama_50mm">Warm Drama 50mm (Emotional)</option>
-            <option value="neo_noir_anamorphic">Neo-Noir Anamorphic (Mystery)</option>
-          </select>
-        </div>
+  <main class="shell">
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="k-label">Total Scenes</div>
+        <div class="k-val" id="kpiScenes">12</div>
       </div>
-
-      <div class="row">
-        <div>
-          <label>Character & Style Lock (Flow AI / Scene တိုင်း တူညီစေရန်)</label>
-          <input id="charLock" type="text" placeholder="e.g. Ko Min, 30yo Burmese man, dark raincoat, handheld flashlight, film grain" />
-        </div>
-        <div>
-          <label>Proxy / Worker Endpoint (Optional)</label>
-          <input id="proxyUrl" type="text" placeholder="https://your-worker.example.com/generate" />
-        </div>
+      <div class="kpi">
+        <div class="k-label">Duration (≤105s)</div>
+        <div class="k-val" id="kpiDuration">105s</div>
       </div>
-
-      <div>
-        <label>ဇာတ်လမ်း / ဇာတ်ညွန်း</label>
-        <textarea id="story"></textarea>
+      <div class="kpi">
+        <div class="k-label">Slot Range</div>
+        <div class="k-val">8–10s</div>
       </div>
-
-      <div class="btns">
-        <button class="primary" id="btnGenerate">Generate 105s Plan (12 Scenes)</button>
-        <button id="btnSample">Load Sample Story</button>
-        <button id="btnLocalPlan">Offline Draft (No API)</button>
-        <button id="btnCopyAllPrompts">Copy All Prompts</button>
-        <button id="btnExportVoiceTxt">Export Voiceover .TXT</button>
-        <button id="btnCopyJson">Copy JSON</button>
-        <button id="btnDownloadSrt">Download .SRT</button>
-        <button id="btnDownloadJson">Download .JSON</button>
+      <div class="kpi">
+        <div class="k-label">Pipeline Mode</div>
+        <div class="k-val" id="kpiMode">Draft</div>
       </div>
     </section>
 
-    <section class="scenes" id="scenesContainer"></section>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="studio">Studio</button>
+      <button class="tab-btn" data-tab="scenes">Storyboard</button>
+      <button class="tab-btn" data-tab="export">Export & JSON</button>
+    </nav>
 
-    <section class="panel">
-      <label>Pipeline JSON Output</label>
-      <pre id="jsonOutput">{}</pre>
+    <section class="tab-panel active" id="tab-studio">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Project & API Settings</span>
+          <button type="button" class="ghost" id="btnClearKey">Clear Key</button>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>Gemini API Key (ဖုန်းထဲမှာပဲ သိမ်းမယ်)</label>
+            <input id="apiKey" type="password" placeholder="AIza... / AQ..." autocomplete="off" />
+          </div>
+          <div>
+            <label>Director Preset</label>
+            <select id="preset">
+              <option value="moody_cinematic_35mm">Moody Cinematic 35mm (Thriller)</option>
+              <option value="warm_drama_50mm">Warm Drama 50mm (Emotional)</option>
+              <option value="neo_noir_anamorphic">Neo-Noir Anamorphic (Mystery)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>Character & Style Lock (Flow AI Consistency)</label>
+            <input id="charLock" type="text" placeholder="Ko Min, late 20s Burmese man, dark windbreaker..." />
+          </div>
+          <div>
+            <label>Proxy / Worker Endpoint (Optional)</label>
+            <input id="proxyUrl" type="text" placeholder="https://your-worker.example.com/generate" />
+          </div>
+        </div>
+
+        <div>
+          <label>ဇာတ်လမ်း / ဇာတ်ညွန်း</label>
+          <textarea id="story"></textarea>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="btnGenerate">Generate Plan (≤105s)</button>
+          <button id="btnSample">Load Sample Story</button>
+          <button id="btnLocalPlan">Offline Draft (8–10s)</button>
+          <button id="btnCopyAllPrompts">Copy All Prompts</button>
+          <button id="btnExportVoiceTxt">Export Voiceover .TXT</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-scenes">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Scene Timeline Scrubber</span>
+          <span class="badge" id="lockPreviewBadge">Lock Active</span>
+        </div>
+        <div class="timeline" id="timelineBar"></div>
+      </div>
+      <div class="scenes-grid" id="scenesContainer"></div>
+    </section>
+
+    <section class="tab-panel" id="tab-export">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Pipeline Export Center</span>
+          <div class="actions">
+            <button id="btnCopyJson">Copy JSON</button>
+            <button id="btnDownloadSrt">Download .SRT</button>
+            <button id="btnDownloadJson">Download .JSON</button>
+          </div>
+        </div>
+        <pre id="jsonOutput">{}</pre>
+      </div>
     </section>
   </main>
+
+  <div class="dock">
+    <div class="dock-inner">
+      <button id="btnDockLocal">Draft</button>
+      <button class="primary" id="btnDockGenerate">Generate</button>
+      <button id="btnDockSrt">.SRT</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
 
   <script>
     const SAMPLE_STORY =
@@ -235,14 +598,28 @@
 
     const DEFAULT_CHAR_LOCK = "Ko Min, late 20s Burmese man, dark windbreaker, silver voice recorder, dramatic rim light, 35mm film grain, no watermark";
 
+    const MAX_TOTAL_SEC = 105;
+    const SLOT_MIN = 8;
+    const SLOT_MAX = 10;
+    const BEATS = ["HOOK", "SETUP", "ESCALATION", "TWIST", "CLIMAX", "ENDING", "LOOP"];
+
     const apiKeyEl = document.getElementById("apiKey");
     const presetEl = document.getElementById("preset");
     const charLockEl = document.getElementById("charLock");
     const proxyUrlEl = document.getElementById("proxyUrl");
     const storyEl = document.getElementById("story");
     const statusEl = document.getElementById("statusText");
+    const statusDotEl = document.getElementById("statusDot");
+    const modeBadgeEl = document.getElementById("modeBadge");
+    const durBadgeEl = document.getElementById("durBadge");
+    const kpiScenesEl = document.getElementById("kpiScenes");
+    const kpiDurationEl = document.getElementById("kpiDuration");
+    const kpiModeEl = document.getElementById("kpiMode");
+    const lockPreviewBadgeEl = document.getElementById("lockPreviewBadge");
+    const timelineBarEl = document.getElementById("timelineBar");
     const scenesEl = document.getElementById("scenesContainer");
     const jsonEl = document.getElementById("jsonOutput");
+    const toastEl = document.getElementById("toast");
 
     function sanitizeToken(raw) {
       return String(raw || "")
@@ -252,6 +629,30 @@
         .replace(/^Bearer\s+/i, "")
         .trim();
     }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    function setStatus(msg, state = "info") {
+      statusEl.textContent = msg;
+      const colorMap = { info: "#22d3ee", ok: "#22c55e", warn: "#f59e0b" };
+      const c = colorMap[state] || "#22d3ee";
+      statusDotEl.style.background = c;
+      statusDotEl.style.boxShadow = `0 0 10px ${c}`;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
 
     apiKeyEl.value = sanitizeToken(localStorage.getItem("gemini_api_key") || "");
     presetEl.value = localStorage.getItem("director_preset") || "moody_cinematic_35mm";
@@ -273,84 +674,195 @@
 
     let currentPlan = null;
 
-    const BEATS = [
-      ["HOOK", 9], ["HOOK", 9], ["SETUP", 9], ["SETUP", 9],
-      ["ESCALATION", 9], ["ESCALATION", 9], ["TWIST", 9], ["TWIST", 9],
-      ["CLIMAX", 9], ["CLIMAX", 9], ["ENDING", 8], ["LOOP", 7]
-    ];
+    function clampSlot(sec) {
+      const n = Number(sec);
+      if (!Number.isFinite(n)) return 9;
+      return Math.min(SLOT_MAX, Math.max(SLOT_MIN, Math.round(n)));
+    }
 
-    function setStatus(msg) { statusEl.textContent = msg; }
+    function splitIntoUniqueBeats(story) {
+      const rawUnits = String(story || "")
+        .split(/(?:[။.!\n]+|(?:\s*(?:ပြီး|လို့|တော့|ကြောင့်|ပေမဲ့|သော်လည်း)\s+))/)
+        .map(s => s.replace(/^[—\-–•\s]+/, "").trim())
+        .filter(Boolean);
+
+      const units = [];
+      for (const part of rawUnits) {
+        if (part.length <= 95) {
+          units.push(part);
+          continue;
+        }
+        const words = part.split(/\s+/);
+        let chunk = "";
+        for (const w of words) {
+          const next = chunk ? chunk + " " + w : w;
+          if (next.length > 88 && chunk) {
+            units.push(chunk.trim());
+            chunk = w;
+          } else {
+            chunk = next;
+          }
+        }
+        if (chunk.trim()) units.push(chunk.trim());
+      }
+
+      const unique = [];
+      const seen = new Set();
+      for (const u of units) {
+        const key = u.replace(/\s+/g, " ").trim();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        unique.push(key);
+      }
+
+      if (unique.length === 0) {
+        return ["ည ၁၁ နာရီမှာ ထူးဆန်းတဲ့ အဖြစ်အပျက်တစ်ခု စတင်လာတယ်။"];
+      }
+      return unique;
+    }
+
+    function beatForIndex(i, total) {
+      if (total === 1) return "HOOK";
+      if (i === 0) return "HOOK";
+      if (i === total - 1) return "LOOP";
+      const ratio = i / Math.max(total - 1, 1);
+      if (ratio < 0.3) return "SETUP";
+      if (ratio < 0.55) return "ESCALATION";
+      if (ratio < 0.72) return "TWIST";
+      if (ratio < 0.9) return "CLIMAX";
+      return "ENDING";
+    }
+
+    function durationForUnit(text, index) {
+      const len = String(text || "").length;
+      if (len >= 68) return 10;
+      if (len >= 34) return 9;
+      return index % 2 === 0 ? 8 : 9;
+    }
+
+    function capScenesTo105s(scenes) {
+      const kept = [];
+      let sum = 0;
+
+      for (const sc of scenes) {
+        const dur = clampSlot(sc.duration_sec);
+        if (kept.length === 0) {
+          const firstDur = Math.min(dur, MAX_TOTAL_SEC);
+          kept.push({ ...sc, scene_id: 1, duration_sec: firstDur });
+          sum += firstDur;
+          continue;
+        }
+        const remaining = MAX_TOTAL_SEC - sum;
+        if (remaining < SLOT_MIN) break;
+        const nextDur = Math.min(dur, remaining);
+        kept.push({ ...sc, scene_id: kept.length + 1, duration_sec: nextDur });
+        sum += nextDur;
+      }
+
+      return kept;
+    }
 
     function applyCharLockToPlan(plan, lockText) {
       const lock = (lockText || DEFAULT_CHAR_LOCK).trim();
-      const scenes = (plan.scenes || []).map((sc, i) => {
+      lockPreviewBadgeEl.textContent = lock ? "Lock Active" : "No Lock";
+
+      const capped = capScenesTo105s(plan.scenes || []);
+      const scenes = capped.map((sc, i) => {
         const basePrompt = String(sc.visual_prompt_en || "")
           .replace(/\[LOCK:[^\]]*\]\s*/g, "")
           .trim();
         return {
           ...sc,
-          visual_prompt_en: `[LOCK: ${lock}] ${basePrompt || `Cinematic 9:16 vertical shot, ${plan.director_preset}, scene ${i + 1}`}`
+          scene_id: i + 1,
+          visual_prompt_en: lock
+            ? `[LOCK: ${lock}] ${basePrompt || `Cinematic 9:16 vertical shot, ${plan.director_preset}, scene ${i + 1}`}`
+            : basePrompt
         };
       });
-      return { ...plan, character_lock: lock, scenes };
+
+      return {
+        ...plan,
+        character_lock: lock,
+        max_duration_sec: MAX_TOTAL_SEC,
+        slot_range_sec: [SLOT_MIN, SLOT_MAX],
+        total_duration_sec: scenes.reduce((a, b) => a + Number(b.duration_sec || 0), 0),
+        scenes
+      };
     }
 
     function buildOfflinePlan(story, preset, reason) {
-      const sentences = (story || "")
-        .split(/[။.!\n]+/)
-        .map(s => s.trim())
-        .filter(Boolean);
+      const units = splitIntoUniqueBeats(story);
+      const total = units.length;
 
-      const scenes = BEATS.map(([beat, dur], i) => {
-        const line = sentences[i % Math.max(sentences.length, 1)] || "ည ၁၁ နာရီမှာ ထူးဆန်းတဲ့ အဖြစ်အပျက်တစ်ခု စတင်လာတယ်။";
+      const rawScenes = units.map((line, i) => {
+        const beat = beatForIndex(i, total);
+        const dur = durationForUnit(line, i);
         return {
           scene_id: i + 1,
           beat,
           duration_sec: dur,
           lens: i % 2 === 0 ? "35mm Anamorphic" : "50mm Prime",
-          camera_move: i % 3 === 0 ? "Slow push-in" : "Handheld tracking",
-          visual_prompt_en: `Cinematic 9:16 vertical shot, ${preset}, ${beat.toLowerCase()} scene in a dark rural setting`,
+          camera_move: i % 3 === 0 ? "Slow push-in" : (i % 3 === 1 ? "Handheld tracking" : "Static tension"),
+          visual_prompt_en: `Cinematic 9:16 vertical shot, ${preset}, ${beat.toLowerCase()} moment in a dark rural setting`,
           myanmar_dialogue: line,
-          english_caption: `Scene ${i + 1}: ${beat.toLowerCase()} moment unfolds in the dark.`,
+          english_caption: `Scene ${i + 1}: ${beat.toLowerCase()} beat unfolds without repetition.`,
           sfx_cue: "Rain on metal roof, low sub bass, distant wind",
-          transition_out: i === 11 ? "Blackout loop" : "Hard cut"
+          transition_out: i === total - 1 ? "Blackout loop" : "Hard cut"
         };
       });
 
       return applyCharLockToPlan({
-        project_title: "105s Director Cut",
-        total_duration_sec: scenes.reduce((a, b) => a + b.duration_sec, 0),
+        project_title: "Director Cut (≤105s Unique)",
         director_preset: preset,
         aspect_ratio: "9:16",
         mode: reason ? "fallback_offline" : "offline_draft",
         note: reason || "",
-        scenes
+        scenes: rawScenes
       }, charLockEl.value);
     }
 
     function normalizePlan(raw, story, preset) {
-      const base = buildOfflinePlan(story, preset);
+      const fallback = buildOfflinePlan(story, preset);
       const srcScenes = Array.isArray(raw && raw.scenes) ? raw.scenes : [];
-      const scenes = BEATS.map(([beat, dur], i) => {
-        const s = srcScenes[i] || base.scenes[i];
-        return {
-          scene_id: i + 1,
-          beat: String(s.beat || beat),
-          duration_sec: Number(s.duration_sec) || dur,
-          lens: String(s.lens || base.scenes[i].lens),
-          camera_move: String(s.camera_move || base.scenes[i].camera_move),
-          visual_prompt_en: String(s.visual_prompt_en || base.scenes[i].visual_prompt_en),
-          myanmar_dialogue: String(s.myanmar_dialogue || base.scenes[i].myanmar_dialogue),
-          english_caption: String(s.english_caption || base.scenes[i].english_caption),
-          sfx_cue: String(s.sfx_cue || base.scenes[i].sfx_cue),
-          transition_out: String(s.transition_out || base.scenes[i].transition_out)
-        };
-      });
+      if (!srcScenes.length) return fallback;
+
+      const seen = new Set();
+      const scenes = [];
+
+      for (let i = 0; i < srcScenes.length; i++) {
+        const s = srcScenes[i] || {};
+        const dial = String(s.myanmar_dialogue || "").trim();
+        const vis = String(s.visual_prompt_en || "").trim();
+        const dedupeKey = (dial || vis || `scene-${i}`).replace(/\s+/g, " ").toLowerCase();
+        if (seen.has(dedupeKey)) continue;
+        seen.add(dedupeKey);
+
+        const idx = scenes.length;
+        const beat = BEATS.includes(String(s.beat || "").toUpperCase())
+          ? String(s.beat).toUpperCase()
+          : beatForIndex(idx, srcScenes.length);
+
+        scenes.push({
+          scene_id: idx + 1,
+          beat,
+          duration_sec: clampSlot(s.duration_sec),
+          lens: String(s.lens || (idx % 2 === 0 ? "35mm Anamorphic" : "50mm Prime")),
+          camera_move: String(s.camera_move || "Slow push-in"),
+          visual_prompt_en: vis || `Cinematic 9:16 vertical shot, ${preset}, ${beat.toLowerCase()} scene`,
+          myanmar_dialogue: dial || fallback.scenes[idx % fallback.scenes.length].myanmar_dialogue,
+          english_caption: String(s.english_caption || `Scene ${idx + 1}: ${beat.toLowerCase()} moment.`),
+          sfx_cue: String(s.sfx_cue || "Ambient room tone, low pulse"),
+          transition_out: String(s.transition_out || (i === srcScenes.length - 1 ? "Blackout loop" : "Hard cut"))
+        });
+      }
+
+      if (!scenes.length) return fallback;
+
       return applyCharLockToPlan({
-        project_title: String((raw && raw.project_title) || "105s Director Cut"),
-        total_duration_sec: scenes.reduce((a, b) => a + b.duration_sec, 0),
+        project_title: String((raw && raw.project_title) || "Director Cut (≤105s Unique)"),
         director_preset: preset,
         aspect_ratio: "9:16",
+        mode: "live_api",
         scenes
       }, charLockEl.value);
     }
@@ -361,9 +873,7 @@
         .replace(/^```(?:json)?\s*/i, "")
         .replace(/```\s*$/i, "")
         .trim();
-
       try { return JSON.parse(cleaned); } catch (_) {}
-
       const start = cleaned.indexOf("{");
       if (start === -1) throw new Error("No JSON object");
       let depth = 0, inStr = false, esc = false;
@@ -463,20 +973,20 @@
       const preset = presetEl.value;
 
       if (!key && !proxy) {
-        setStatus("API Key / Proxy မထည့်ရသေးဘူး — Offline Draft ထုတ်ပေးထားတယ်");
-        renderPlan(buildOfflinePlan(story, preset));
+        const plan = buildOfflinePlan(story, preset);
+        setStatus(`API Key / Proxy မထည့်ရသေးဘူး — ${plan.scenes.length} unique scenes (${plan.total_duration_sec}s / 105s max)`, "warn");
+        renderPlan(plan);
+        switchTab("scenes");
         return;
       }
 
       const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
       const prompt =
-        "Create a copyright-free 105-second TikTok 9:16 director plan with 12 scenes in JSON format.\n" +
+        "Split the story into non-repeating, distinct scenes within a maximum total duration of 105 seconds. Each scene MUST have duration_sec between 8 and 10 seconds. Do NOT repeat or pad duplicate scenes.\n" +
         "Preset: " + preset + "\n" +
         "Character Lock: " + (charLockEl.value.trim() || DEFAULT_CHAR_LOCK) + "\n" +
         "Story: " + story + "\n" +
-        'Return ONLY valid JSON: {"project_title":"...","total_duration_sec":105,"director_preset":"' +
-        preset +
-        '","aspect_ratio":"9:16","scenes":[{"scene_id":1,"beat":"HOOK","duration_sec":9,"lens":"35mm Anamorphic","camera_move":"Slow push-in","visual_prompt_en":"...","myanmar_dialogue":"...","english_caption":"...","sfx_cue":"...","transition_out":"Hard cut"}]}';
+        'Return ONLY valid JSON: {"project_title":"...","aspect_ratio":"9:16","scenes":[{"scene_id":1,"beat":"HOOK","duration_sec":9,"lens":"35mm Anamorphic","camera_move":"Slow push-in","visual_prompt_en":"...","myanmar_dialogue":"...","english_caption":"...","sfx_cue":"...","transition_out":"Hard cut"}]}';
 
       const payload = {
         contents: [{ parts: [{ text: prompt }] }],
@@ -487,13 +997,11 @@
       let timedOutCount = 0;
 
       for (const model of models) {
-        const targets = buildTargets(model, key, proxy);
-        for (const t of targets) {
-          setStatus("Calling " + model + " (" + t.name + ")...");
+        for (const t of buildTargets(model, key, proxy)) {
+          setStatus("Calling " + model + " (" + t.name + ")...", "info");
           try {
             const res = await postJson(t.url, t.headers, payload);
             const trimmed = (res.text || "").trim();
-
             if (trimmed.startsWith("<") || (!res.contentType.includes("application/json") && !trimmed.startsWith("{"))) {
               errors.push(model + "/" + t.name + ": Non-JSON " + res.status);
               continue;
@@ -502,18 +1010,17 @@
               errors.push(model + "/" + t.name + ": HTTP " + res.status);
               continue;
             }
-
             const data = extractJsonObject(trimmed);
             const rawText = extractGeminiText(data);
             if (!rawText) {
               errors.push(model + "/" + t.name + ": empty");
               continue;
             }
-
-            const parsedObj = extractJsonObject(rawText);
-            const plan = normalizePlan(parsedObj, story, preset);
+            const plan = normalizePlan(extractJsonObject(rawText), story, preset);
             renderPlan(plan);
-            setStatus("ပြီးပြီ — " + model + " (" + t.name + ")");
+            setStatus(`ပြီးပြီ — ${plan.scenes.length} unique scenes (${plan.total_duration_sec}s / 105s max)`, "ok");
+            showToast(`${plan.scenes.length} Scenes Ready`);
+            switchTab("scenes");
             return;
           } catch (err) {
             const msg = err && err.message ? err.message : "err";
@@ -529,7 +1036,9 @@
       const reason = errors.slice(-3).join(" | ") || "API unavailable";
       const fallback = buildOfflinePlan(story, preset, reason);
       renderPlan(fallback);
-      setStatus("Fallback Offline Draft ထုတ်ပေးထားတယ် — " + reason);
+      setStatus(`Fallback 8–10s (≤105s) — ${reason}`, "warn");
+      showToast("Unique Draft Ready");
+      switchTab("scenes");
     }
 
     function fmtSrtTime(sec) {
@@ -564,8 +1073,8 @@
 
     function speakText(text) {
       if (!("speechSynthesis" in window)) {
-        setStatus("TTS not supported on this WebView — text copied instead");
         navigator.clipboard?.writeText(text);
+        showToast("TTS unavailable — copied");
         return;
       }
       window.speechSynthesis.cancel();
@@ -573,7 +1082,7 @@
       u.lang = "my-MM";
       u.rate = 0.95;
       window.speechSynthesis.speak(u);
-      setStatus("Speaking voiceover...");
+      showToast("Playing TTS");
     }
 
     function downloadFile(filename, content, mime) {
@@ -588,50 +1097,85 @@
 
     function renderPlan(plan) {
       currentPlan = plan;
-      jsonEl.textContent = JSON.stringify(plan, null, 2);
-      scenesEl.innerHTML = "";
-      let cursor = 0;
+      const list = plan.scenes || [];
+      const totalDur = list.reduce((a, b) => a + Number(b.duration_sec || 0), 0);
+      plan.total_duration_sec = totalDur;
 
-      (plan.scenes || []).forEach((sc, i) => {
+      kpiScenesEl.textContent = String(list.length);
+      kpiDurationEl.textContent = totalDur + "s";
+      durBadgeEl.textContent = `${totalDur}s • ${list.length} Scenes`;
+      document.querySelector('[data-tab="scenes"]').textContent = `Storyboard (${list.length})`;
+
+      const mode = plan.mode || "offline_draft";
+      kpiModeEl.textContent = mode === "live_api" ? "Live API" : "Offline";
+      modeBadgeEl.textContent = mode === "live_api" ? "LIVE API" : "OFFLINE READY";
+      modeBadgeEl.classList.toggle("ok", mode === "live_api");
+
+      jsonEl.textContent = JSON.stringify(plan, null, 2);
+      timelineBarEl.innerHTML = "";
+      scenesEl.innerHTML = "";
+
+      let cursor = 0;
+      list.forEach((sc, i) => {
         const dur = Number(sc.duration_sec) || 9;
         const startTxt = fmtSrtTime(cursor).slice(3, 8);
         const endTxt = fmtSrtTime(cursor + dur).slice(3, 8);
         cursor += dur;
 
+        const chip = document.createElement("a");
+        chip.className = "tl-chip";
+        chip.href = "#scene-" + i;
+        chip.innerHTML = `<span>#${String(i + 1).padStart(2, "0")}</span> ${sc.beat || "SCENE"} • ${dur}s`;
+        timelineBarEl.appendChild(chip);
+
         const card = document.createElement("article");
-        card.className = "scene";
+        card.className = "scene-card";
+        card.id = "scene-" + i;
         card.innerHTML = `
-          <div class="scene-top">
-            <div>
+          <div class="scene-head">
+            <div class="pills">
               <span class="pill">SCENE ${String(i + 1).padStart(2, "0")}</span>
-              <span class="pill">${sc.beat || "SCENE"}</span>
+              <span class="pill beat">${sc.beat || "SCENE"}</span>
               <span class="pill">${dur}s (${startTxt}–${endTxt})</span>
             </div>
-            <div class="btns">
+            <div class="actions">
               <button type="button" data-copy="${i}">Copy Prompt</button>
               <button type="button" data-copy-my="${i}">Copy MY</button>
               <button type="button" data-tts="${i}">TTS</button>
             </div>
           </div>
-          <div class="status">${sc.lens || "35mm"} • ${sc.camera_move || ""}</div>
+
+          <div class="meta-line">
+            <span>${sc.lens || "35mm"} • ${sc.camera_move || ""}</span>
+            <span>Out: ${sc.transition_out || "Hard cut"}</span>
+          </div>
+
           <div>
-            <label>VISUAL PROMPT (9:16 ENGLISH + LOCK)</label>
-            <textarea data-field="visual_prompt_en" data-idx="${i}">${sc.visual_prompt_en || ""}</textarea>
+            <label>VISUAL PROMPT (9:16 + LOCK)</label>
+            <textarea class="scene-textarea" data-field="visual_prompt_en" data-idx="${i}">${sc.visual_prompt_en || ""}</textarea>
           </div>
-          <div>
-            <label>MYANMAR DIALOGUE / VOICEOVER</label>
-            <textarea data-field="myanmar_dialogue" data-idx="${i}">${sc.myanmar_dialogue || ""}</textarea>
+
+          <div class="scene-layout">
+            <div style="display:grid;gap:10px;">
+              <div>
+                <label>MYANMAR VOICEOVER</label>
+                <textarea class="scene-textarea" data-field="myanmar_dialogue" data-idx="${i}">${sc.myanmar_dialogue || ""}</textarea>
+              </div>
+              <div>
+                <label>ENGLISH CAPTION</label>
+                <textarea class="scene-textarea" data-field="english_caption" data-idx="${i}">${sc.english_caption || ""}</textarea>
+              </div>
+            </div>
+            <div class="safe-frame">
+              <div class="safe-top">TOP SAFE</div>
+              <div class="safe-sub">${sc.english_caption || ""}</div>
+              <div class="safe-bot">BOTTOM UI</div>
+            </div>
           </div>
-          <div>
-            <label>EN CAPTION (TIKTOK SAFE-ZONE)</label>
-            <textarea data-field="english_caption" data-idx="${i}">${sc.english_caption || ""}</textarea>
+
+          <div class="meta-line">
+            <span>SFX: ${sc.sfx_cue || ""}</span>
           </div>
-          <div class="safe-frame">
-            <div class="safe-top">TOP SAFE ZONE (Search / Sound / Header)</div>
-            <div class="safe-sub">${sc.english_caption || ""}</div>
-            <div class="safe-bot">BOTTOM SAFE ZONE (Caption / Controls)</div>
-          </div>
-          <div class="status">SFX: ${sc.sfx_cue || ""} • Out: ${sc.transition_out || "Hard cut"}</div>
         `;
         scenesEl.appendChild(card);
       });
@@ -643,7 +1187,8 @@
           currentPlan.scenes[idx][field] = e.target.value;
           jsonEl.textContent = JSON.stringify(currentPlan, null, 2);
           if (field === "english_caption") {
-            e.target.closest(".scene").querySelector(".safe-sub").textContent = e.target.value;
+            const sub = e.target.closest(".scene-card")?.querySelector(".safe-sub");
+            if (sub) sub.textContent = e.target.value;
           }
         });
       });
@@ -652,8 +1197,7 @@
         btn.addEventListener("click", async () => {
           const idx = Number(btn.dataset.copy);
           await navigator.clipboard?.writeText(currentPlan.scenes[idx].visual_prompt_en || "");
-          btn.textContent = "Copied!";
-          setTimeout(() => (btn.textContent = "Copy Prompt"), 1200);
+          showToast(`Scene ${idx + 1} prompt copied`);
         });
       });
 
@@ -661,8 +1205,7 @@
         btn.addEventListener("click", async () => {
           const idx = Number(btn.dataset.copyMy);
           await navigator.clipboard?.writeText(currentPlan.scenes[idx].myanmar_dialogue || "");
-          btn.textContent = "Copied!";
-          setTimeout(() => (btn.textContent = "Copy MY"), 1200);
+          showToast(`Scene ${idx + 1} MY copied`);
         });
       });
 
@@ -674,56 +1217,75 @@
       });
     }
 
+    document.getElementById("btnClearKey").addEventListener("click", () => {
+      apiKeyEl.value = "";
+      localStorage.removeItem("gemini_api_key");
+      showToast("API Key cleared");
+    });
+
     document.getElementById("btnSample").addEventListener("click", () => {
       storyEl.value = SAMPLE_STORY;
       localStorage.setItem("director_story", SAMPLE_STORY);
-      setStatus("Sample story loaded");
+      setStatus("Sample story loaded", "info");
+      showToast("Sample loaded");
     });
 
     document.getElementById("btnLocalPlan").addEventListener("click", () => {
-      renderPlan(buildOfflinePlan(storyEl.value.trim(), presetEl.value));
-      setStatus("Offline draft ready");
+      const plan = buildOfflinePlan(storyEl.value.trim(), presetEl.value);
+      renderPlan(plan);
+      setStatus(`Offline draft ready — ${plan.scenes.length} unique scenes (${plan.total_duration_sec}s / 105s max)`, "ok");
+      showToast("Unique Draft Ready");
+      switchTab("scenes");
     });
 
     document.getElementById("btnCopyAllPrompts").addEventListener("click", async () => {
       if (!currentPlan) return;
       const all = (currentPlan.scenes || [])
-        .map((s, i) => `Scene ${i + 1}: ${s.visual_prompt_en}`)
+        .map((s, i) => `Scene ${i + 1} (${s.duration_sec}s): ${s.visual_prompt_en}`)
         .join("\n\n");
       await navigator.clipboard?.writeText(all);
-      setStatus("All 12 prompts copied");
+      showToast("All prompts copied");
     });
 
     document.getElementById("btnExportVoiceTxt").addEventListener("click", () => {
       if (!currentPlan) return;
       downloadFile("voiceover_my.txt", buildVoiceoverText(currentPlan), "text/plain;charset=utf-8");
-      setStatus("Voiceover .TXT downloaded");
+      showToast("voiceover_my.txt exported");
     });
 
-    document.getElementById("btnGenerate").addEventListener("click", async () => {
-      try {
-        await generateWithGemini();
-      } catch (err) {
-        const fb = buildOfflinePlan(storyEl.value.trim(), presetEl.value, err && err.message);
-        renderPlan(fb);
-        setStatus("Fallback Offline Draft ထုတ်ပေးထားတယ်");
-      }
+    document.getElementById("btnGenerate").addEventListener("click", generateWithGemini);
+    document.getElementById("btnDockGenerate").addEventListener("click", generateWithGemini);
+
+    document.getElementById("btnDockLocal").addEventListener("click", () => {
+      const plan = buildOfflinePlan(storyEl.value.trim(), presetEl.value);
+      renderPlan(plan);
+      setStatus(`Offline draft ready — ${plan.scenes.length} unique scenes (${plan.total_duration_sec}s / 105s max)`, "ok");
+      showToast("Unique Draft Ready");
+      switchTab("scenes");
+    });
+
+    document.getElementById("btnDockSrt").addEventListener("click", () => {
+      if (!currentPlan) return;
+      downloadFile("captions_en.srt", buildSrt(currentPlan), "text/plain;charset=utf-8");
+      showToast("captions_en.srt downloaded");
     });
 
     document.getElementById("btnCopyJson").addEventListener("click", async () => {
       if (!currentPlan) return;
       await navigator.clipboard?.writeText(JSON.stringify(currentPlan, null, 2));
-      setStatus("JSON copied");
+      showToast("JSON copied");
     });
 
     document.getElementById("btnDownloadSrt").addEventListener("click", () => {
       if (!currentPlan) return;
       downloadFile("captions_en.srt", buildSrt(currentPlan), "text/plain;charset=utf-8");
+      showToast("captions_en.srt downloaded");
     });
 
     document.getElementById("btnDownloadJson").addEventListener("click", () => {
       if (!currentPlan) return;
       downloadFile("director_plan.json", JSON.stringify(currentPlan, null, 2), "application/json");
+      showToast("director_plan.json downloaded");
     });
 
     renderPlan(buildOfflinePlan(storyEl.value, presetEl.value));
