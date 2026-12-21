@@ -145,7 +145,7 @@
       <div class="row">
         <div>
           <label>Gemini API Key (ဖုန်းထဲမှာပဲ သိမ်းမယ်)</label>
-          <input id="apiKey" type="password" placeholder="AIza..." autocomplete="off" />
+          <input id="apiKey" type="password" placeholder="AIza... / AQ..." autocomplete="off" />
         </div>
         <div>
           <label>Director Preset</label>
@@ -259,6 +259,30 @@
       }
     }
 
+    function buildRequestModes(model, key, payload) {
+      const base = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" + model + ":generateContent";
+      return [
+        {
+          name: "query-key",
+          url: base + "?key=" + encodeURIComponent(key),
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify(payload)
+        },
+        {
+          name: "header-key",
+          url: base,
+          headers: { "Content-Type": "application/json", "Accept": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify(payload)
+        },
+        {
+          name: "bearer",
+          url: base,
+          headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + key },
+          body: JSON.stringify(payload)
+        }
+      ];
+    }
+
     async function generateWithGemini() {
       const key = apiKeyEl.value.trim();
       const story = storyEl.value.trim();
@@ -273,9 +297,7 @@
       const models = [
         "gemini-2.5-flash",
         "gemini-2.5-flash-lite",
-        "gemini-flash-latest",
-        "gemini-3.5-flash-lite",
-        "gemini-3.5-flash"
+        "gemini-flash-latest"
       ];
 
       const prompt =
@@ -286,57 +308,61 @@
         preset +
         '","aspect_ratio":"9:16","scenes":[{"scene_id":1,"beat":"HOOK","duration_sec":9,"lens":"35mm Anamorphic","camera_move":"Slow push-in","visual_prompt_en":"...","myanmar_dialogue":"...","english_caption":"...","sfx_cue":"...","transition_out":"Hard cut"}]}';
 
-      let lastErr = null;
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "application/json" }
+      };
+
+      const logs = [];
 
       for (let i = 0; i < models.length; i++) {
         const model = models[i];
-        setStatus("Gemini (" + model + ") ကို ခေါ်နေတယ်...");
-        try {
-          const base = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)";
-          const url = base + model + ":generateContent?key=" + encodeURIComponent(key);
+        const modes = buildRequestModes(model, key, payload);
 
-          const res = await fetch(url, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Accept": "application/json"
-            },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: "application/json" }
-            })
-          });
+        for (let m = 0; m < modes.length; m++) {
+          const mode = modes[m];
+          setStatus("Gemini (" + model + " / " + mode.name + ") ကို ခေါ်နေတယ်...");
+          try {
+            const res = await fetch(mode.url, {
+              method: "POST",
+              headers: mode.headers,
+              body: mode.body
+            });
 
-          const rawBody = await res.text().catch(() => "");
-          const contentType = res.headers.get("content-type") || "";
-          const trimmed = rawBody.trim();
+            const rawBody = await res.text().catch(() => "");
+            const contentType = res.headers.get("content-type") || "";
+            const trimmed = rawBody.trim();
 
-          if (trimmed.startsWith("<") || !contentType.includes("application/json")) {
-            const snippet = trimmed.replace(/\s+/g, " ").slice(0, 70);
-            throw new Error("Non-JSON HTTP " + res.status + " (" + model + " @ " + (res.url || url) + "): " + snippet);
+            if (trimmed.startsWith("<") || !contentType.includes("application/json")) {
+              const snippet = trimmed.replace(/\s+/g, " ").slice(0, 60);
+              logs.push(model + "/" + mode.name + ": Non-JSON HTTP " + res.status + " @ " + (res.url || mode.url) + " " + snippet);
+              continue;
+            }
+
+            if (!res.ok) {
+              logs.push(model + "/" + mode.name + ": HTTP " + res.status + " " + trimmed.slice(0, 80));
+              continue;
+            }
+
+            const data = extractJsonObject(trimmed);
+            const rawText = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || "{}";
+            const parsed = extractJsonObject(rawText);
+
+            if (!Array.isArray(parsed.scenes) || parsed.scenes.length === 0) {
+              logs.push(model + "/" + mode.name + ": empty scenes");
+              continue;
+            }
+
+            renderPlan(parsed);
+            setStatus("ပြီးပြီ — " + model + " (" + mode.name + ", " + parsed.scenes.length + " scenes)");
+            return;
+          } catch (err) {
+            logs.push(model + "/" + mode.name + ": " + err.message);
           }
-
-          if (!res.ok) {
-            throw new Error("HTTP " + res.status + " (" + model + "): " + trimmed.slice(0, 90));
-          }
-
-          const data = extractJsonObject(trimmed);
-          const rawText = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || "{}";
-          const parsed = extractJsonObject(rawText);
-
-          if (!Array.isArray(parsed.scenes) || parsed.scenes.length === 0) {
-            throw new Error("Invalid scenes (" + model + ")");
-          }
-
-          renderPlan(parsed);
-          setStatus("ပြီးပြီ — " + model + " (" + parsed.scenes.length + " scenes)");
-          return;
-        } catch (err) {
-          lastErr = err;
         }
       }
 
-      throw lastErr || new Error("All Gemini models failed");
+      throw new Error(logs.slice(-4).join(" | "));
     }
 
     function fmtSrtTime(sec) {
