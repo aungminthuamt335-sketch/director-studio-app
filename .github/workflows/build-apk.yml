@@ -16,6 +16,7 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      GRADLE_USER_HOME: /home/runner/.gradle
 
     steps:
       - name: Checkout repository
@@ -38,6 +39,17 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "17"
+
+      - name: Cache Gradle packages & wrapper
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-jdk17-${{ hashFiles('**/gradle-wrapper.properties', '**/*.gradle*') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-jdk17-
+            gradle-${{ runner.os }}-
 
       - name: Install Android SDK & accept licenses
         run: |
@@ -69,11 +81,12 @@ jobs:
 
       - name: Scaffold Capacitor Android project
         run: |
+          set -e
           rm -rf android-app
           mkdir -p android-app
           cd android-app
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6.1.2 @capacitor/cli@6.1.2 @capacitor/android@6.1.2
           npx cap init "105s Director Studio" "com.directorstudio.app" --web-dir ../www
           npx cap add android
           npx cap sync android
@@ -100,11 +113,21 @@ jobs:
             fs.writeFileSync(p, xml, "utf8");
           ' "$MANIFEST"
 
-      - name: Build Debug APK
+      - name: Build Debug APK (with retry for Maven/Google 429)
         run: |
           cd android-app/android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt $attempt..."
+            if ./gradlew assembleDebug --no-daemon --stacktrace; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Waiting 20s before retry..."
+              sleep 20
+            fi
+          done
+          exit 1
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
