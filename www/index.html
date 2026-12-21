@@ -99,6 +99,18 @@
       color: #86efac;
     }
 
+    .badge.warn {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.38);
+      color: #fcd34d;
+    }
+
+    .badge.err {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.42);
+      color: #fca5a5;
+    }
+
     .status-bar {
       max-width: 1120px;
       margin: 8px auto 0;
@@ -196,6 +208,7 @@
 
     .panel-title {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
@@ -268,6 +281,25 @@
       color: #cbd5e1;
     }
 
+    .audit-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+    }
+
+    .audit-item {
+      background: rgba(5, 8, 17, 0.72);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    .audit-item strong { display: block; font-size: 13px; color: #f8fafc; }
+    .audit-item.ok { border-color: rgba(34, 197, 94, 0.38); }
+    .audit-item.warn { border-color: rgba(245, 158, 11, 0.42); }
+    .audit-item.err { border-color: rgba(239, 68, 68, 0.45); }
+
     .timeline {
       display: flex;
       gap: 6px;
@@ -306,6 +338,9 @@
       box-shadow: var(--shadow);
     }
 
+    .scene-card.audit-err { border-color: rgba(239, 68, 68, 0.52); }
+    .scene-card.audit-warn { border-color: rgba(245, 158, 11, 0.48); }
+
     .scene-head {
       display: flex;
       flex-wrap: wrap;
@@ -332,7 +367,32 @@
       color: #7dd3fc;
     }
 
+    .check-box {
+      background: rgba(4, 7, 17, 0.85);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .check-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .chk-tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .chk-tag.pass { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .chk-tag.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.38); }
+    .chk-tag.fail { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-color: rgba(239, 68, 68, 0.42); }
+
     .scene-textarea { min-height: 76px; font-size: 13px; }
+    .flow-textarea { min-height: 118px; font-size: 12px; color: #bae6fd; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
     .scene-layout {
       display: grid;
@@ -468,11 +528,12 @@
         <div class="logo-mark">105</div>
         <div class="brand-title">
           <strong>105s Director Studio</strong>
-          <span class="brand-sub">TikTok 9:16 • Max 105s • 8–10s Unique Splits</span>
+          <span class="brand-sub">TikTok 9:16 • Max 105s • Flow AI Check + Lock</span>
         </div>
       </div>
       <div class="header-pills">
         <span class="badge ok" id="modeBadge">OFFLINE READY</span>
+        <span class="badge" id="auditBadge">AUDIT: --</span>
         <span class="badge" id="durBadge">105s • 12 Scenes</span>
       </div>
     </div>
@@ -493,8 +554,8 @@
         <div class="k-val" id="kpiDuration">105s</div>
       </div>
       <div class="kpi">
-        <div class="k-label">Slot Range</div>
-        <div class="k-val">8–10s</div>
+        <div class="k-label">Prompt Health</div>
+        <div class="k-val" id="kpiHealth">100%</div>
       </div>
       <div class="kpi">
         <div class="k-label">Pipeline Mode</div>
@@ -549,7 +610,9 @@
           <button class="primary" id="btnGenerate">Generate Plan (≤105s)</button>
           <button id="btnSample">Load Sample Story</button>
           <button id="btnLocalPlan">Offline Draft (8–10s)</button>
-          <button id="btnCopyAllPrompts">Copy All Prompts</button>
+          <button id="btnCheckPrompts">Check Scene Prompts</button>
+          <button id="btnCopyAllFlow">Copy All Flow Prompts</button>
+          <button id="btnExportFlowTxt">Export Flow .TXT</button>
           <button id="btnExportVoiceTxt">Export Voiceover .TXT</button>
         </div>
       </div>
@@ -558,11 +621,23 @@
     <section class="tab-panel" id="tab-scenes">
       <div class="panel">
         <div class="panel-title">
+          <span>Scene Prompt Checker</span>
+          <div class="actions">
+            <button type="button" id="btnAuditRefresh">Check Prompts</button>
+            <button type="button" id="btnAutoFixAll">Auto-Fix All</button>
+          </div>
+        </div>
+        <div class="audit-summary" id="auditSummary"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
           <span>Scene Timeline Scrubber</span>
           <span class="badge" id="lockPreviewBadge">Lock Active</span>
         </div>
         <div class="timeline" id="timelineBar"></div>
       </div>
+
       <div class="scenes-grid" id="scenesContainer"></div>
     </section>
 
@@ -583,9 +658,9 @@
 
   <div class="dock">
     <div class="dock-inner">
-      <button id="btnDockLocal">Draft</button>
+      <button id="btnDockCheck">Check</button>
       <button class="primary" id="btnDockGenerate">Generate</button>
-      <button id="btnDockSrt">.SRT</button>
+      <button id="btnDockFlow">Flow .TXT</button>
     </div>
   </div>
 
@@ -603,6 +678,12 @@
     const SLOT_MAX = 10;
     const BEATS = ["HOOK", "SETUP", "ESCALATION", "TWIST", "CLIMAX", "ENDING", "LOOP"];
 
+    const PRESET_LIGHTING = {
+      moody_cinematic_35mm: "dark rural night, volumetric mist, high contrast shadows, cool teal rim light, consistent face and outfit",
+      warm_drama_50mm: "amber dusk glow, soft tungsten interior fill, gentle haze, consistent face and outfit",
+      neo_noir_anamorphic: "wet asphalt reflections, sodium-vapor streetlamp accents, deep indigo shadows, consistent face and outfit"
+    };
+
     const apiKeyEl = document.getElementById("apiKey");
     const presetEl = document.getElementById("preset");
     const charLockEl = document.getElementById("charLock");
@@ -611,11 +692,14 @@
     const statusEl = document.getElementById("statusText");
     const statusDotEl = document.getElementById("statusDot");
     const modeBadgeEl = document.getElementById("modeBadge");
+    const auditBadgeEl = document.getElementById("auditBadge");
     const durBadgeEl = document.getElementById("durBadge");
     const kpiScenesEl = document.getElementById("kpiScenes");
     const kpiDurationEl = document.getElementById("kpiDuration");
+    const kpiHealthEl = document.getElementById("kpiHealth");
     const kpiModeEl = document.getElementById("kpiMode");
     const lockPreviewBadgeEl = document.getElementById("lockPreviewBadge");
+    const auditSummaryEl = document.getElementById("auditSummary");
     const timelineBarEl = document.getElementById("timelineBar");
     const scenesEl = document.getElementById("scenesContainer");
     const jsonEl = document.getElementById("jsonOutput");
@@ -715,10 +799,7 @@
         unique.push(key);
       }
 
-      if (unique.length === 0) {
-        return ["ည ၁၁ နာရီမှာ ထူးဆန်းတဲ့ အဖြစ်အပျက်တစ်ခု စတင်လာတယ်။"];
-      }
-      return unique;
+      return unique.length ? unique : ["ည ၁၁ နာရီမှာ ထူးဆန်းတဲ့ အဖြစ်အပျက်တစ်ခု စတင်လာတယ်။"];
     }
 
     function beatForIndex(i, total) {
@@ -743,7 +824,6 @@
     function capScenesTo105s(scenes) {
       const kept = [];
       let sum = 0;
-
       for (const sc of scenes) {
         const dur = clampSlot(sc.duration_sec);
         if (kept.length === 0) {
@@ -758,25 +838,126 @@
         kept.push({ ...sc, scene_id: kept.length + 1, duration_sec: nextDur });
         sum += nextDur;
       }
-
       return kept;
+    }
+
+    function formatFlowPrompt(sc, lockText, preset) {
+      const lock = (lockText || DEFAULT_CHAR_LOCK).trim();
+      const baseAction = String(sc.visual_prompt_en || "")
+        .replace(/\[LOCK:[^\]]*\]\s*/g, "")
+        .trim() || `Cinematic ${sc.beat || "SCENE"} moment in a dark rural setting`;
+      const lens = sc.lens || "35mm Anamorphic";
+      const move = sc.camera_move || "Slow push-in";
+      const lighting = PRESET_LIGHTING[preset] || PRESET_LIGHTING.moody_cinematic_35mm;
+      const lockLine = lock ? `[LOCK: ${lock}]` : "[LOCK: consistent subject and style]";
+
+      return [
+        lockLine,
+        `9:16 vertical shot, ${preset}, ${lens}, ${move}.`,
+        `Action: ${baseAction}.`,
+        `Lighting & Mood: ${lighting}.`
+      ].join("\n");
+    }
+
+    function auditPlan(plan) {
+      const list = (plan && plan.scenes) || [];
+      const seenAction = new Set();
+      const seenDialogue = new Set();
+      let totalSec = 0;
+      let passCount = 0;
+      let warnCount = 0;
+      let failCount = 0;
+
+      const items = list.map((sc, i) => {
+        const flow = String(sc.flow_prompt || "");
+        const action = String(sc.visual_prompt_en || "").replace(/\[LOCK:[^\]]*\]\s*/g, "").trim();
+        const dialogue = String(sc.myanmar_dialogue || "").trim();
+        const caption = String(sc.english_caption || "").trim();
+        const dur = Number(sc.duration_sec || 0);
+        totalSec += dur;
+
+        const hasLock = /\[LOCK:[^\]]+\]/.test(flow);
+        const has916 = /9:16/i.test(flow);
+        const hasAction = /Action:\s*\S+/i.test(flow) && action.length >= 12;
+        const hasLighting = /Lighting\s*&\s*Mood:\s*\S+/i.test(flow);
+        const slotOk = dur >= SLOT_MIN && dur <= SLOT_MAX;
+
+        const actKey = action.toLowerCase();
+        const diaKey = dialogue.toLowerCase();
+        const dupAction = actKey ? seenAction.has(actKey) : false;
+        const dupDialogue = diaKey ? seenDialogue.has(diaKey) : false;
+        if (actKey) seenAction.add(actKey);
+        if (diaKey) seenDialogue.add(diaKey);
+
+        const tags = [];
+        let severity = "pass";
+
+        if (hasLock) tags.push({ label: "LOCK OK", cls: "pass" });
+        else { tags.push({ label: "NO LOCK", cls: "fail" }); severity = "fail"; }
+
+        if (has916) tags.push({ label: "9:16 OK", cls: "pass" });
+        else { tags.push({ label: "NO 9:16", cls: "warn" }); if (severity === "pass") severity = "warn"; }
+
+        if (hasAction) tags.push({ label: "ACTION OK", cls: "pass" });
+        else { tags.push({ label: "WEAK ACTION", cls: "fail" }); severity = "fail"; }
+
+        if (hasLighting) tags.push({ label: "LIGHT OK", cls: "pass" });
+        else { tags.push({ label: "NO LIGHT", cls: "warn" }); if (severity === "pass") severity = "warn"; }
+
+        if (slotOk) tags.push({ label: `${dur}s OK`, cls: "pass" });
+        else { tags.push({ label: `${dur}s SLOT`, cls: "warn" }); if (severity === "pass") severity = "warn"; }
+
+        if (dupAction || dupDialogue) {
+          tags.push({ label: "DUPLICATE", cls: "warn" });
+          if (severity === "pass") severity = "warn";
+        }
+
+        if (!caption) {
+          tags.push({ label: "NO SUB", cls: "warn" });
+          if (severity === "pass") severity = "warn";
+        }
+
+        if (severity === "pass") passCount++;
+        else if (severity === "warn") warnCount++;
+        else failCount++;
+
+        return { index: i, severity, tags };
+      });
+
+      const totalOk = totalSec <= MAX_TOTAL_SEC;
+      const health = list.length ? Math.round((passCount / list.length) * 100) : 0;
+
+      return {
+        items,
+        totalSec,
+        totalOk,
+        passCount,
+        warnCount,
+        failCount,
+        health
+      };
     }
 
     function applyCharLockToPlan(plan, lockText) {
       const lock = (lockText || DEFAULT_CHAR_LOCK).trim();
       lockPreviewBadgeEl.textContent = lock ? "Lock Active" : "No Lock";
+      const preset = plan.director_preset || presetEl.value;
 
       const capped = capScenesTo105s(plan.scenes || []);
       const scenes = capped.map((sc, i) => {
         const basePrompt = String(sc.visual_prompt_en || "")
           .replace(/\[LOCK:[^\]]*\]\s*/g, "")
           .trim();
-        return {
+        const normalizedScene = {
           ...sc,
           scene_id: i + 1,
           visual_prompt_en: lock
-            ? `[LOCK: ${lock}] ${basePrompt || `Cinematic 9:16 vertical shot, ${plan.director_preset}, scene ${i + 1}`}`
+            ? `[LOCK: ${lock}] ${basePrompt || `Cinematic 9:16 vertical shot, ${preset}, scene ${i + 1}`}`
             : basePrompt
+        };
+        return {
+          ...normalizedScene,
+          flow_prompt: formatFlowPrompt(normalizedScene, lock, preset)
         };
       });
 
@@ -1061,6 +1242,16 @@
       }).join("\n");
     }
 
+    function buildFlowBatchText(plan) {
+      let t = 0;
+      return (plan.scenes || []).map((sc, idx) => {
+        const dur = Number(sc.duration_sec) || 9;
+        const block = `--- SCENE ${String(idx + 1).padStart(2, "0")} (${t}s-${t + dur}s | ${sc.beat}) ---\n${sc.flow_prompt || formatFlowPrompt(sc, charLockEl.value, plan.director_preset || presetEl.value)}`;
+        t += dur;
+        return block;
+      }).join("\n\n");
+    }
+
     function buildVoiceoverText(plan) {
       let t = 0;
       return (plan.scenes || []).map((sc, idx) => {
@@ -1095,6 +1286,35 @@
       URL.revokeObjectURL(url);
     }
 
+    function renderAuditOnly(plan) {
+      const res = auditPlan(plan);
+      kpiHealthEl.textContent = res.health + "%";
+      auditBadgeEl.textContent = `AUDIT: ${res.passCount}/${res.items.length} PASS`;
+      auditBadgeEl.className = "badge " + (res.failCount > 0 ? "err" : (res.warnCount > 0 ? "warn" : "ok"));
+
+      auditSummaryEl.innerHTML = `
+        <div class="audit-item ok"><strong>${res.passCount} Passed</strong><span>LOCK + 9:16 + Action + Light</span></div>
+        <div class="audit-item warn"><strong>${res.warnCount} Warnings</strong><span>Slot / Dup / Subtitle check</span></div>
+        <div class="audit-item err"><strong>${res.failCount} Failed</strong><span>Missing LOCK or Action</span></div>
+        <div class="audit-item ${res.totalOk ? "ok" : "err"}"><strong>${res.totalSec}s / 105s</strong><span>${res.totalOk ? "Within cap" : "Over 105s"}</span></div>
+      `;
+
+      res.items.forEach(item => {
+        const card = scenesEl.querySelector(`#scene-${item.index}`);
+        if (!card) return;
+        card.classList.remove("audit-err", "audit-warn");
+        if (item.severity === "fail") card.classList.add("audit-err");
+        else if (item.severity === "warn") card.classList.add("audit-warn");
+
+        const box = card.querySelector(".check-row");
+        if (box) {
+          box.innerHTML = item.tags.map(t => `<span class="chk-tag ${t.cls}">${t.label}</span>`).join("");
+        }
+      });
+
+      return res;
+    }
+
     function renderPlan(plan) {
       currentPlan = plan;
       const list = plan.scenes || [];
@@ -1122,6 +1342,9 @@
         const endTxt = fmtSrtTime(cursor + dur).slice(3, 8);
         cursor += dur;
 
+        const flowText = sc.flow_prompt || formatFlowPrompt(sc, charLockEl.value, plan.director_preset || presetEl.value);
+        sc.flow_prompt = flowText;
+
         const chip = document.createElement("a");
         chip.className = "tl-chip";
         chip.href = "#scene-" + i;
@@ -1139,10 +1362,15 @@
               <span class="pill">${dur}s (${startTxt}–${endTxt})</span>
             </div>
             <div class="actions">
-              <button type="button" data-copy="${i}">Copy Prompt</button>
+              <button type="button" data-fix="${i}">Fix</button>
+              <button type="button" data-copy-flow="${i}">Copy Flow</button>
               <button type="button" data-copy-my="${i}">Copy MY</button>
               <button type="button" data-tts="${i}">TTS</button>
             </div>
+          </div>
+
+          <div class="check-box">
+            <div class="check-row"></div>
           </div>
 
           <div class="meta-line">
@@ -1151,7 +1379,12 @@
           </div>
 
           <div>
-            <label>VISUAL PROMPT (9:16 + LOCK)</label>
+            <label>FLOW AI READY PROMPT (LOCK + ACTION + LIGHTING)</label>
+            <textarea class="flow-textarea" data-field="flow_prompt" data-idx="${i}">${flowText}</textarea>
+          </div>
+
+          <div>
+            <label>ACTION / BASE VISUAL PROMPT</label>
             <textarea class="scene-textarea" data-field="visual_prompt_en" data-idx="${i}">${sc.visual_prompt_en || ""}</textarea>
           </div>
 
@@ -1184,20 +1417,47 @@
         ta.addEventListener("input", e => {
           const idx = Number(e.target.dataset.idx);
           const field = e.target.dataset.field;
+          const card = e.target.closest(".scene-card");
           currentPlan.scenes[idx][field] = e.target.value;
+
+          if (field === "visual_prompt_en") {
+            const updatedFlow = formatFlowPrompt(currentPlan.scenes[idx], charLockEl.value, currentPlan.director_preset || presetEl.value);
+            currentPlan.scenes[idx].flow_prompt = updatedFlow;
+            const flowTa = card?.querySelector('textarea[data-field="flow_prompt"]');
+            if (flowTa) flowTa.value = updatedFlow;
+          }
+
           jsonEl.textContent = JSON.stringify(currentPlan, null, 2);
           if (field === "english_caption") {
-            const sub = e.target.closest(".scene-card")?.querySelector(".safe-sub");
+            const sub = card?.querySelector(".safe-sub");
             if (sub) sub.textContent = e.target.value;
           }
+          renderAuditOnly(currentPlan);
         });
       });
 
-      scenesEl.querySelectorAll("button[data-copy]").forEach(btn => {
+      scenesEl.querySelectorAll("button[data-fix]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.fix);
+          const sc = currentPlan.scenes[idx];
+          sc.duration_sec = clampSlot(sc.duration_sec);
+          if (!String(sc.visual_prompt_en || "").trim()) {
+            sc.visual_prompt_en = `Cinematic 9:16 vertical shot, ${currentPlan.director_preset || presetEl.value}, ${String(sc.beat || "scene").toLowerCase()} moment`;
+          }
+          if (!String(sc.english_caption || "").trim()) {
+            sc.english_caption = `Scene ${idx + 1}: ${String(sc.beat || "scene").toLowerCase()} moment.`;
+          }
+          sc.flow_prompt = formatFlowPrompt(sc, charLockEl.value, currentPlan.director_preset || presetEl.value);
+          renderPlan(currentPlan);
+          showToast(`Scene ${idx + 1} fixed`);
+        });
+      });
+
+      scenesEl.querySelectorAll("button[data-copy-flow]").forEach(btn => {
         btn.addEventListener("click", async () => {
-          const idx = Number(btn.dataset.copy);
-          await navigator.clipboard?.writeText(currentPlan.scenes[idx].visual_prompt_en || "");
-          showToast(`Scene ${idx + 1} prompt copied`);
+          const idx = Number(btn.dataset.copyFlow);
+          await navigator.clipboard?.writeText(currentPlan.scenes[idx].flow_prompt || "");
+          showToast(`Scene ${idx + 1} Flow prompt copied`);
         });
       });
 
@@ -1215,6 +1475,16 @@
           speakText(currentPlan.scenes[idx].myanmar_dialogue || "");
         });
       });
+
+      renderAuditOnly(currentPlan);
+    }
+
+    function runCheckAndOpen() {
+      if (!currentPlan) return;
+      const res = renderAuditOnly(currentPlan);
+      switchTab("scenes");
+      setStatus(`Prompt Check — ${res.passCount}/${res.items.length} PASS, ${res.warnCount} WARN, ${res.failCount} FAIL (${res.totalSec}s/105s)`, res.failCount ? "warn" : "ok");
+      showToast(`Health ${res.health}%`);
     }
 
     document.getElementById("btnClearKey").addEventListener("click", () => {
@@ -1238,13 +1508,33 @@
       switchTab("scenes");
     });
 
-    document.getElementById("btnCopyAllPrompts").addEventListener("click", async () => {
+    document.getElementById("btnCheckPrompts").addEventListener("click", runCheckAndOpen);
+    document.getElementById("btnAuditRefresh").addEventListener("click", runCheckAndOpen);
+    document.getElementById("btnDockCheck").addEventListener("click", runCheckAndOpen);
+
+    document.getElementById("btnAutoFixAll").addEventListener("click", () => {
       if (!currentPlan) return;
-      const all = (currentPlan.scenes || [])
-        .map((s, i) => `Scene ${i + 1} (${s.duration_sec}s): ${s.visual_prompt_en}`)
-        .join("\n\n");
-      await navigator.clipboard?.writeText(all);
-      showToast("All prompts copied");
+      const fixed = applyCharLockToPlan(currentPlan, charLockEl.value.trim());
+      fixed.scenes = fixed.scenes.map((sc, i) => ({
+        ...sc,
+        duration_sec: clampSlot(sc.duration_sec),
+        visual_prompt_en: String(sc.visual_prompt_en || "").trim() || `Cinematic 9:16 vertical shot, ${fixed.director_preset || presetEl.value}, scene ${i + 1}`,
+        english_caption: String(sc.english_caption || "").trim() || `Scene ${i + 1}: ${String(sc.beat || "scene").toLowerCase()} moment.`
+      }));
+      renderPlan(applyCharLockToPlan(fixed, charLockEl.value.trim()));
+      showToast("All scenes auto-fixed");
+    });
+
+    document.getElementById("btnCopyAllFlow").addEventListener("click", async () => {
+      if (!currentPlan) return;
+      await navigator.clipboard?.writeText(buildFlowBatchText(currentPlan));
+      showToast("All Flow prompts copied");
+    });
+
+    document.getElementById("btnExportFlowTxt").addEventListener("click", () => {
+      if (!currentPlan) return;
+      downloadFile("flow_prompts_9x16.txt", buildFlowBatchText(currentPlan), "text/plain;charset=utf-8");
+      showToast("flow_prompts_9x16.txt exported");
     });
 
     document.getElementById("btnExportVoiceTxt").addEventListener("click", () => {
@@ -1256,18 +1546,10 @@
     document.getElementById("btnGenerate").addEventListener("click", generateWithGemini);
     document.getElementById("btnDockGenerate").addEventListener("click", generateWithGemini);
 
-    document.getElementById("btnDockLocal").addEventListener("click", () => {
-      const plan = buildOfflinePlan(storyEl.value.trim(), presetEl.value);
-      renderPlan(plan);
-      setStatus(`Offline draft ready — ${plan.scenes.length} unique scenes (${plan.total_duration_sec}s / 105s max)`, "ok");
-      showToast("Unique Draft Ready");
-      switchTab("scenes");
-    });
-
-    document.getElementById("btnDockSrt").addEventListener("click", () => {
+    document.getElementById("btnDockFlow").addEventListener("click", () => {
       if (!currentPlan) return;
-      downloadFile("captions_en.srt", buildSrt(currentPlan), "text/plain;charset=utf-8");
-      showToast("captions_en.srt downloaded");
+      downloadFile("flow_prompts_9x16.txt", buildFlowBatchText(currentPlan), "text/plain;charset=utf-8");
+      showToast("flow_prompts_9x16.txt exported");
     });
 
     document.getElementById("btnCopyJson").addEventListener("click", async () => {
